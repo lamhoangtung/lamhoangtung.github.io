@@ -12,12 +12,20 @@ if (hasGL) els.modes.hidden = false;
 
 /* ---------- modes ---------- */
 function setMode(drive) {
-  if (drive && !ready) { try { init(); } catch (e) { console.error(e); els.modes.hidden = true; drive = false; } }
+  if (drive && !lifted) { window.__skip = 0; html.classList.add('boot'); if (!ready) return raise(); }
   tunes.hidden = true; if (!drive) { drop(); if (mapOn) closeMap(true); } window.SND?.sleep(!drive);
   root.classList.toggle('drive', drive); root.classList.toggle('resume', !drive); html.classList.toggle('driving', drive);
   els.drive.hidden = els.rail.hidden = !drive;
   face(els.mode, drive ? 'doc' : 'drive', drive ? '<i class="wide">Just the resume</i><i class="slim">Resume</i>' : 'Let the truck drive'); els.mode.setAttribute('aria-label', drive ? 'Just the resume' : 'Let the truck drive');
   running = drive; cancelAnimationFrame(raf); if (drive) { resize(true); last = performance.now(); raf = requestAnimationFrame(loop); } else { html.classList.remove('boot'); window.SND?.idle(); scrollTo(0, 0); }
+}
+// The town goes up in short slices with a pause for the screen between them, so the loading screen keeps moving and can be left at any time
+let site = null, busy = false; const boot = (...a) => window.BOOT?.at(...a);
+function raise() {
+  if (busy) return; busy = true; site ||= init(); const go = () => {
+    if (window.__skip) { busy = false; return setMode(false); } const t0 = performance.now(), most = document.hidden ? 400 : 24; let r;
+    try { do { r = site.next(); if (r.value) boot(.36 + .36 * r.value[0], r.value[1]); } while (!r.done && performance.now() - t0 < most); } catch (e) { console.error(e); busy = false; els.modes.hidden = true; return setMode(false); }
+    if (!r.done) return setTimeout(go); busy = false; setMode(true); settling.then(() => { window.__ready = true; }); }; go();
 }
 els.mode.onclick = () => { sfx('click'); setMode(!root.classList.contains('drive')); };
 
@@ -271,8 +279,8 @@ function bump(dt) {
 /* ---------- drawing ---------- */
 let rc, v3, plane, sunCam;
 function groundAt(x, y) { rc.setFromCamera({ x: x / vw * 2 - 1, y: 1 - y / vh * 2 }, cam); return rc.ray.intersectPlane(plane, v3); }
-function init() {
-  W3 = buildWorld(THREE); R = new THREE.WebGLRenderer({ canvas: els.gl, antialias: !window.FX, powerPreference: 'high-performance' });
+function* init() {
+  W3 = yield* buildWorld(THREE); R = new THREE.WebGLRenderer({ canvas: els.gl, antialias: !window.FX, powerPreference: 'high-performance' });
   R.outputColorSpace = THREE.SRGBColorSpace; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; try { fx = window.FX && window.FX(THREE, R); } catch { fx = null; } if (fx) LEVELS = [[touch ? 2.6 : 2, 1]]; // with the finishing pass there, `govern` sets the sharpness instead
   const sky = new THREE.Color('#f4bfa3'); W3.scene.background = sky; W3.scene.fog = new THREE.Fog(sky, 70, 160);
   W3.scene.add(W3.hemi = new THREE.HemisphereLight('#e3dcf4', '#8f7fae', 1.75));
@@ -324,17 +332,17 @@ function pulse(ms) { // the screen's own rhythm, before any frame is skipped; it
 }
 let part = 1, fixed = 0, perPix = 0, plain = false, late = 0, calm = 0, held30 = false; const gaps = [], middle = a => [...a].sort((x, y) => x - y)[a.length >> 1];
 const partFor = ms => perPix > .01 ? clamp(Math.sqrt(Math.max(0, ms - fixed) / perPix), floor, 1) : 1, setPart = k => { part = k; if (fx) fx.scale = k; };
-function timing() {
+function* timing() {
   const gl = R.getContext(), px = new Uint8Array(4), run = (n, k) => { setPart(k); const a = performance.now(); for (let i = 0; i < n; i++) draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); return (performance.now() - a) / n; }; // reading a pixel back waits for the card to finish
   const both = () => { const a = run(4, 1), b = run(4, .6); perPix = Math.max(0, (a - b) / .64); fixed = Math.max(0, a - perPix); return fixed + perPix * .36; };
   run(1, 1); if (run(1, 1) > 90) { // the first one still has uploads and shaders in it
      fixed = 99; perPix = 1; plain = true; } else if (both() > target() * .66) { plain = true; fx.lite = true; fx.snap(); both(); }
-  fx.lite = plain; fx.snap();
+  fx.lite = plain; fx.snap(); yield 0;
   // the same at every stop and in the tunnel, because some parts of town are heavier than others
   const keep = { ...S }, was = intro, t0 = performance.now(), W = W3.tunnel; intro = 0; route = [];
   const places = [...W3.stops.map((q, i) => [q.s, i]), [(W[0] + W[1]) / 2, -1], [W[0] - 14, -1]].sort((x, y) => x[0] - y[0]);
   if (fixed < 50) for (const [at, i] of places) {
-    if (performance.now() - t0 > 900) break; const q = W3.path[Math.round(at / W3.STEP)]; spot = i < 0; Object.assign(S, { x: q.x, z: q.z, s: q.s, h: Math.atan2(-q.tz, q.tx), v: 0, parked: !spot, cur: spot ? S.cur : i });
+    yield route.length / places.length; if (performance.now() - t0 > 1100) break; const q = W3.path[Math.round(at / W3.STEP)]; spot = i < 0; Object.assign(S, { x: q.x, z: q.z, s: q.s, h: Math.atan2(-q.tz, q.tx), v: 0, parked: !spot, cur: spot ? S.cur : i });
     look.snap = true; W3.tick(t, .001, S.x, S); camera(.001); const a = run(2, 1), b = run(2, .6), p = Math.max(0, (a - b) / .64); route.push({ s: at, p, f: Math.max(0, a - p) });
   }
   if (fixed < 50) { mapOn = true; mapK = 1; Object.assign(S, keep); camera(0); const a = run(2, 1), b = run(2, .6), p = Math.max(0, (a - b) / .64); above = { p: p * 1.1, f: Math.max(0, a - p) * 1.25 }; mapOn = false; mapK = 0; camera(0); } // and from high above, with a little extra for the countryside that isn't there yet
@@ -365,7 +373,7 @@ let cost = 0; $('#tap').onclick = () => { tapped = true; gaps.length = 0; html.c
 let curtain = 0, slow = 0, timed = false; const trial = [];
 function settle(ms) {
   if (!asked) curtain += ms; if (frame < 13) return false;
-  if (!timed) { timed = true; if (fx) { timing(); cost = fixed + perPix * part * part; } else if (framed) { const a = performance.now(), gl = R.getContext(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); cost = performance.now() - a; } gaps.length = 0; return false; }
+  if (!timed) { timed = true; if (fx) cost = fixed + perPix * part * part; else if (framed) { const a = performance.now(), gl = R.getContext(); draw(); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4)); cost = performance.now() - a; } gaps.length = 0; return false; }
   if (window.SND && !SND.warm(14)) { gaps.length = 0; return false; }
   if (fx || asked) return ready60(ms); if (framed && gaps.length < 10) { ready60(ms); if (asked) return false; }
   if (ms > 120) trial.length = 0; else trial.push(ms); if (curtain > 3200) { if (!trial.length) { level = LEVELS.length - 1; sized = false; } return true; } if (trial.length < 14) return false;
@@ -475,16 +483,25 @@ function overlay() {
   }
   for (const [b, x, y, w] of tags) { c.fillStyle = COL[b.kind]; c.fillRect(x, y, w, lh); c.fillStyle = '#241433'; c.fillText(b.label, x + 6, y + lh / 2 + 1); }
 }
-// one frame with everything in it behind the splash screen, so the drive doesn't stop to fetch the next street
-function warm() { const L = []; W3.scene.traverse(o => { L.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; }); draw(); W3.mapMode(.5); for (const [o] of L) o.visible = true; draw(); W3.mapMode(0); for (const [o, c, v] of L) { o.frustumCulled = c; o.visible = v; } }
+// everything is drawn once behind the splash screen, a handful of things per frame, so the drive doesn't stop to fetch the next street
+function* warm() {
+  const L = [], D = []; W3.scene.traverse(o => { L.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; if (o.isMesh || o.isLine || o.isPoints || o.isSprite) { D.push(o); o.layers.disableAll(); } });
+  const n = Math.ceil(D.length / 9); for (let i = 0; i < D.length; i += n) { const now = D.slice(i, i + n); for (const o of now) o.layers.enable(0); draw(); for (const o of now) o.layers.disableAll(); yield (i + n) / D.length * .9; }
+  for (const o of D) o.layers.enable(0); W3.mapMode(.5); for (const [o] of L) o.visible = true; draw(); W3.mapMode(0); for (const [o, c, v] of L) { o.frustumCulled = c; o.visible = v; }
+}
+// what is left to do behind the curtain, one step per frame: [work, from, to, what it says]
+const last3 = [[warm, .73, .87, 'Painting the signs'], [() => fx ? timing() : [][Symbol.iterator](), .87, .94, 'Checking the headlights'], [function* () { while (window.SND && !SND.warm(40)) yield .5; }, .94, .99, 'Tuning the horns']]; let doing = null;
+function chores() { // true when there is nothing left
+  if (!last3.length) return true; const [f, a, b, say] = last3[0]; if (!doing) { doing = f(); boot(a, say); return false; } const r = doing.next(); boot(r.done ? b : a + (b - a) * (r.value || 0)); if (r.done) { doing = null; last3.shift(); } return false;
+}
 let tock = 0, sm = 1 / 60, owe = 0, lifted = false;
 function loop(now) {
   if (!running) return; if (window.__skip) { window.__skip = 0; return setMode(false); } raf = requestAnimationFrame(loop); if (!settled) { last = now; return; } if (document.hidden) { last = now; return; }
   if (lifted) pulse(now - tock); tock = now; if (every > 1 && lifted && ++beat % every) return;
   const gap = now - last, raw = clamp(gap / 1000, .001, intro > 0 ? .05 : .1); last = now; frame++;
   if (!lifted && html.classList.contains('boot')) { // nothing moves until the curtain is up
-    if (frame < 10) { if (frame > 1) trial.push(gap); return; } if (frame === 10) { tempo(middle(trial)); trial.length = 0; sm = target() / 1000; } // first an empty moment, to hear how fast this screen ticks
-    if (!sized) resize(); W3.tick(t, .001, S.x, S); camera(.001); pose(.001); draw(); if (frame === 11) warm(); if (!settle(gap)) return; lifted = true; owe = 0; html.classList.add('up'); window.SND?.begin(true); setTimeout(() => html.classList.remove('boot', 'up'), 380); return;
+    if (frame < 10) { if (frame > 1) trial.push(gap); return; } if (frame === 10 && !doing && last3.length === 3) { tempo(middle(trial)); trial.length = 0; sm = target() / 1000; } // first an empty moment, to hear how fast this screen ticks
+    if (!sized) resize(); if (last3.length) { if (!doing && last3.length === 3) { W3.tick(t, .001, S.x, S); camera(.001); pose(.001); } chores(); frame = 10; return; } W3.tick(t, .001, S.x, S); camera(.001); pose(.001); draw(); if (!settle(gap)) return; lifted = true; boot(1); owe = 0; html.classList.add('up'); window.SND?.begin(true); setTimeout(() => html.classList.remove('boot', 'up'), 380); return;
   }
   measure(gap); if (!sized) resize(); if (intro <= 0 && !mapMoving()) { const k = S.parked ? 1 : .5; if (far) build(k); else if (play.chore(Math.min(1.8, period * .2) * k)) window.SND?.warm(Math.min(1.5, period * .16) * k); }
   // browsers report frame times with jitter; moving by the smoothed time keeps motion even, and what is owed is paid back slowly
@@ -495,5 +512,5 @@ function loop(now) {
   window.SND?.frame({ t, dt, W3, S, map: mapK, night: nightN, sky: look.sky, tunnel: tunK });
   if (bubbleT > 0) { bubbleT -= dt; const p = proj(S.x, 3.5 + (S.y || 0), S.z), e = els.bubble; e.style.transform = `translate(${clamp(p[0] + 8, 8, vw - 238).toFixed(1)}px,${clamp(p[1] - 44, 64, vh - 60).toFixed(1)}px)`; if (bubbleT <= 0) e.classList.remove('on'); }
 }
-setTimeout(() => { if (hasGL && !reduce && !window.__skip) setMode(true); else { html.classList.remove('boot'); if (hasGL) face(els.mode, 'drive', 'Let the truck drive'); } Promise.resolve(running && settling).then(() => { window.__ready = true; }); }, 30);
+setTimeout(() => { if (hasGL && !reduce && !window.__skip) return setMode(true); html.classList.remove('boot'); if (hasGL) face(els.mode, 'drive', 'Let the truck drive'); window.__ready = true; }, 30);
 }

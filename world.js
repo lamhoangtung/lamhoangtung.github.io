@@ -1,6 +1,7 @@
 // Builds the toy Hanoi. Everything static is merged into one mesh per chunk, so the whole town costs a few dozen draw calls.
 // World axes: x runs along the road, z points toward the viewer, y is up. 1 unit is about a metre.
-function buildWorld(THREE) {
+// It builds a piece at a time: each `yield` hands back [how far along, what is being built], so the loading screen can keep moving
+function* buildWorld(THREE) {
   const kit = window.KIT(THREE), { C, T, U, Builder, rnd, pick, lit, flat, folkMat, folkDepth, person: figure, TOPS } = kit;
   const scene = new THREE.Scene(), FONT = '"Phudu","Paytone One",sans-serif';
 
@@ -33,6 +34,7 @@ function buildWorld(THREE) {
     tex.needsUpdate = true;
   }
 
+  yield [0.01, 'Laying the road'];
   /* ---- the road ---- */
   const pts = [[-172, 4], [-150, 9], [-128, -1], [-106, 4], [-86, -3], [-66, 3], [-46, 2], [-26, 3], [-8, 0], [12, -1], [25, 4], [40, 3], [54, 8], [66, 7], [78, -2], [92, -6], [106, -3], [116, 5], [129, 6], [142, -1], [153, -3], [166, 3], [182, 6], [194, 1], [203, -5], [214, -4], [226, -2], [239, -6], [251, 1], [263, 4], [277, 1], [288, -5], [299, -2], [311, 3], [322, 5], [333, 1], [345, 0], [358, 0], [371, 0], [381, 2], [390, 1], [404, 0], [420, 0], [437, -4], [451, 4], [463, 2], [478, 6], [492, 0], [506, -3], [534, -3], [553, -1], [572, 6], [592, 4], [612, -4], [634, -1], [656, 5], [680, 2], [712, -2]];
   const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); curve.arcLengthDivisions = 4000;
@@ -66,6 +68,7 @@ function buildWorld(THREE) {
   const SIDE = [-148.5, -112.5, -74.5, -20.6, 29.4, 59, 117.2, 151.2, 245, 453.6, 484.4, 556.4, 598.4, 646.4, 690.4], NEAR = [-112.5, -20.6, 59, 151.2, 484.4, 598.4, 690.4], HALF = 1.95, CORNER = 1.5;
   // where the line `d` metres to the side of the road passes a given x
   const offAt = (x, d) => { let a = 0, b = N; while (a < b) { const m = (a + b) >> 1, p = path[m]; p.cx - p.tz * d >= x ? b = m : a = m + 1; } const q = path[a], p = path[Math.max(0, a - 1)], x0 = p.cx - p.tz * d, x1 = q.cx - q.tz * d, k = x1 > x0 ? Math.max(0, Math.min(1, (x - x0) / (x1 - x0))) : 0; return { i: a, z: p.cz + p.tx * d + (q.cz + q.tx * d - p.cz - p.tx * d) * k }; };
+  yield [0.06, 'Digging the lakes'];
   // lakes: a shore that wanders, and roads that follow it. pts are [x, z]
   const lay = (B, c, a, b, d, e, y, s) => { const cr = (b[1] - a[1]) * (d[0] - a[0]) - (b[0] - a[0]) * (d[1] - a[1]) || (d[1] - a[1]) * (e[0] - a[0]) - (d[0] - a[0]) * (e[1] - a[1]), v = p => [p[0], y, p[1]]; cr > 0 ? B.quad(c, v(a), v(b), v(d), v(e), s) : B.quad(c, v(a), v(e), v(d), v(b), s); };
   const beside = (L, o, shut) => L.map((p, i) => { const n = L.length, a = L[shut ? (i + n - 1) % n : Math.max(0, i - 1)], b = L[shut ? (i + 1) % n : Math.min(n - 1, i + 1)], dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1; return [p[0] + dz / l * o, p[1] - dx / l * o]; });
@@ -82,6 +85,7 @@ function buildWorld(THREE) {
   const mouths = { '-1': SIDE.map(x => [offAt(x - HALF - CORNER, -2.72).i, offAt(x + HALF + CORNER, -2.72).i]), 1: NEAR.map(x => [offAt(x - HALF - CORNER, 2.72).i, offAt(x + HALF + CORNER, 2.72).i]) };
   // a strip along one side of the road that stops where a street comes in
   const strip = (i0, i1, sd, a, b, y, c, s, y2) => { const e = sd > 0 ? [a, b] : [-b, -a]; let from = i0; for (const [g0, g1] of mouths[sd]) { if (g1 <= from || g0 >= i1) continue; if (g0 > from) ribbon(ground, from, g0, ...e, y, c, 2, s, y2); from = g1; } if (from < i1) ribbon(ground, from, i1, ...e, y, c, 2, s, y2); };
+  yield [0.09, 'Painting the zebra crossings'];
   // asphalt, kerbstones, pavements. The bridge and the tunnel have none
   ribbon(ground, 0, N, -2.72, 2.72, .02, C.road, 2, 3); for (const sd of [-1, 1]) { const e = (a, b) => sd > 0 ? [a, b] : [-b, -a]; strip(0, N, sd, 2.42, 2.53, .032, C.white, 0);
     for (const [x0, x1] of [[-172, 199], [207, 330], [sd < 0 ? 385 : 375, 385], [411, 712]]) { const i = ix(x0), j = ix(x1), up = (d, h0, h1, c) => strip(i, j, sd, d, d, sd > 0 ? h0 : h1, c, 0, sd > 0 ? h1 : h0); strip(i, j, sd, 2.72, 2.98, .11, C.kerb, 0); strip(i, j, sd, 2.97, 5.5, .06, C.pave, 4); strip(i, j, sd, 5.42, 5.6, sd < 0 ? .061 : .075, sd < 0 ? C.pave : '#a99da0', 0); if (sd < 0) ribbonFace(i, j, -2.72, .02, .11, '#a39894', -1); else { ribbonFace(i, j, 2.98, .06, .11, '#a39894', 1); ribbonFace(i, j, 5.6, -.02, .075, '#8f8488', 1); } void up; }
@@ -98,6 +102,7 @@ function buildWorld(THREE) {
     }); }
   for (let i = 4; i < N - 8; i += 16) ribbon(ground, i, i + 7, -.075, .075, .034, C.white, 1, 0);
 
+  yield [0.13];
   /* ---- layers and props ---- */
   const chunks = [], folks = [], glow = new Builder(), lamp = new Builder(), pool = new Builder(); let B, F;
   const inB = (L, fn) => { const keep = B; L.stack = keep.stack; B = L; fn(); B = keep; }; // draw into another layer from the same spot
@@ -203,6 +208,7 @@ function buildWorld(THREE) {
   { const a = parkRoad.reduce((m, p) => p[1] < PARK.cz && Math.abs(p[0] - 527) < Math.abs(m[0] - 527) ? p : m, [0, 0]), P = Array.from({ length: 13 }, (_, i) => { const t = i / 12, e = t * t * (3 - 2 * t); return [a[0] + (546.2 - a[0]) * t, a[1] + (23.6 - a[1]) * e]; }); for (const o of [-1, 1]) band(ground, '#b7a9bd', P, o * 1.8, o * 2.9, .003, 4); band(ground, C.road, P, -1.9, 1.9, .016, 3); }
   for (const x of SIDE) { const z0 = cz(x) - 4.6; lane(x, -96, x, z0, 3.9); for (let z = z0 - 3.4; z > -92; z -= 4) if (!ROWS.some(q => Math.abs(q[0] - z + .7) < 2.8)) ground.quad(C.white, [x - .05, .022, z - 1.4], [x - .05, .022, z], [x + .05, .022, z], [x + .05, .022, z - 1.4], 0); }
 
+  yield [0.15, 'Opening the phở shops'];
   // start: a street of tube houses
   chunk(); pave(-2, -9, 34, 11);
   [[-15.6, 3, 4, 5], [-12.6, 2.5, 3, 0], [-9.7, 3, 5, 2], [-6.7, 2.6, 3, 1], [-3.8, 3, 4, 7], [-.8, 2.6, 2, 3], [2, 2.7, 5, 4], [5, 3, 3, 6], [8, 2.6, 4, 0], [11, 3, 3, 1]].forEach(([x, w, f, s]) => tube(x, -8.4 - rnd() * .5, w, f, s));
@@ -221,6 +227,7 @@ function buildWorld(THREE) {
       see('Ô Quan Chưởng, 1749. drive through', 0, 0, 0, 5, 11, 15.6, 1); block(0, -6, 2.4); block(0, 6, 2.4);
     }); }
 
+  yield [0.18, 'Building the university'];
   // HaUI
   chunk(); B.at(44, 0, -12, 0, 1, () => {
     pave(0, 1, 27, 15); for (const x of [-5.5, 5.5]) { B.box(C.grass2, x, .02, 3.4, 7.4, .08, 4); B.box(C.kerb, x, 0, 3.4, 7.7, .08, 4.3); }
@@ -265,6 +272,7 @@ function buildWorld(THREE) {
   }); milestone(74.4, at(74.4).cz - 3.9, '2018');
   { const c = document.createElement('canvas'); c.width = 128; c.height = 90; const k = c.getContext('2d'); k.fillStyle = '#fff'; k.fillRect(0, 0, 128, 90); k.strokeStyle = '#1c3fae'; k.lineWidth = 5; k.lineCap = 'round'; for (let r = 0; r < 3; r++) { k.beginPath(); for (let x = 12; x < 112 - r * 22; x += 3) k.lineTo(x, 22 + r * 22 + Math.sin(x * .5 + r) * 7 * Math.cos(x * .13)); k.stroke(); } const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; dyn.slips = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.25, .88).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial({ map: t, side: THREE.DoubleSide }), 7); dyn.slips.frustumCulled = false; dyn.slips.castShadow = true; dyn.slipAt = [77.2 + 4.1, at(77.2).cz - 9.2 + .8]; scene.add(dyn.slips); }
 
+  yield [0.2, 'Stacking the paperwork'];
   // Cinnamon AI: a tower of paperwork under a scanner
   chunk(); B.at(95, 0, -17.5, 0, 1, () => {
     pave(0, 1, 25, 14);
@@ -295,6 +303,7 @@ function buildWorld(THREE) {
   }); milestone(120.6, .4, '2018'); 
   const canvasAt = [133.1, .62, -6.28, 3.9, 3.3];
 
+  yield [0.21, 'Waking up the race crowd'];
   // the arena: a real little circuit with a crowd that has had too much iced coffee
   const ARENA = [177, -14.4, 10.2, 5.2]; { // a stadium: two straights, two half circles, measured by arc length so nobody lurches
     const [, , R, r] = ARENA, L = R - r; dyn.bend = r; dyn.lap = (e = 0) => 4 * L + 2 * Math.PI * (r + e);
@@ -329,6 +338,7 @@ function buildWorld(THREE) {
     see('team, 1 truck', -.4, 0, .8, 6.6, 2.3, 1.4, 1); see('paper hat, 0.97', -1.95, 1.7, 1.1, .7, .8, .6, 1); see('infield, extremely green', 0, 0, -.8, 13.4, .2, 3.4); see('stage, 0.98', -2, 0, -11.5, 17, 7.6, 3.6); see('crowd, loud, 0.99', 13.2, 0, -11.6, 11.6, 4.4, 4, 1);
     block(-2, -11, 7); block(12, -11, 5);
   }); milestone(160.4, -2.8, '2019'); flame(196, -7, 1.05); B.at(157.4, 0, -10.6, .1, 1, () => { B.box('#1457b8', 0, 0, 0, 2.6, 2.1, 1.8); B.box('#ffe28a', 0, .9, .92, 2, .8, .06); B.box(C.white, 0, .82, 1, 2.2, .08, .4); B.add(T.box, '#ffd21f', 0, 2.3, .35, 3, .1, 2.8, .12); man({ x: 0, z: .3, top: C.red, hat: 'cap' }); sign(B, 'VÉ', '#1457b8', C.sun, 0, 2.35, 1.3, 1.6, .7); man({ x: -.6, z: 2, ry: 3, top: C.sea }); man({ x: -1.5, z: 2.5, ry: 2.6, top: C.ochre, long: true }); }); for (let i = 0; i < 6; i++) B.at(155.2 + i * .95, 0, -15 + i * .1, 1.2, 1, () => scooter(B, pick([C.red, C.blue, '#2b2935', C.sea, '#e9ecf2', C.sun])));
+  yield [0.24, 'Moving houses away from the train'];
   // train street: the houses breathe in, the train goes by
   // the level crossing. The road runs over it at an angle, so everything here is cut along the rails, not across the road
   const RAIL = 203; { const g = at(RAIL); chunk(); const zAt = (x, d) => offAt(x, d).z, flatq = (c, x0, x1, d0, d1, y, s) => ground.quad(c, [x0, y, zAt(x0, d0)], [x0, y, zAt(x0, d1)], [x1, y, zAt(x1, d1)], [x1, y, zAt(x1, d0)], s);
@@ -376,6 +386,7 @@ function buildWorld(THREE) {
   });
   milestone(222, -7.6, '2019');
 
+  yield [0.25];
   // -O3: the inspection rig. Everything a Hanoi motorbike can carry, and then the truck.
   chunk(); B.at(268, 0, -5.6, 0, 1, () => {
     pave(-1, 0, 25, 5.4); [[-9.6, 2.9, 3, 5], [-6.6, 2.8, 4, 0], [-3.7, 2.9, 2, 7], [-.7, 3, 3, 0], [2.3, 2.8, 5, 3], [5.2, 2.8, 3, 6], [8.1, 2.9, 4, 2]].forEach(([x, w, f, s]) => tube(x, -3.4, w, f, s));
@@ -392,6 +403,7 @@ function buildWorld(THREE) {
   // One Pillar Pagoda, in its pond
   chunk(); B.at(286, 0, -14, 0, 1, () => { pave(0, 0, 12.4, 12); B.box('#b9a48e', 0, 0, 0, 10.6, .28, 10); B.box(C.kerb, 0, .02, 0, 10.8, .2, 10.2); shine.add(T.box, '#5f9c84', 286, .3, -14, 9.8, .02, 9.2); B.at(0, .26, 0, 0, 1, () => lotus(0, .6, 7.4, 6, 22)); B.cyl('#cdb9a5', 0, 0, 0, .7, 2.6); for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) B.beam('#7a3b2c', [x * .3, 1.4, z * .3], [x * 1.3, 2.7, z * 1.3], .2); B.box('#7a3b2c', 0, 2.6, 0, 3.6, .3, 3.6); B.box('#9c2f22', 0, 2.9, 0, 2.6, 1.5, 2.6); B.box(C.sun, 0, 3, 1.32, 1, 1.1, .06); for (const z of [-1.7, 1.7]) { B.box('#c4503a', 0, 3.2, z, 3.5, .1, .08); for (let i = 0; i < 9; i++) B.box('#c4503a', -1.7 + i * .42, 2.9, z, .06, .3, .06); } B.box('#c4503a', -1.7, 3.2, 0, .08, .1, 3.5); B.eave(C.tile, 0, 4.4, 0, 5, 1.7, 5); B.beam('#c25a38', [-.6, 6.1, 0], [.6, 6.1, 0], .16); for (let i = 0; i < 8; i++) B.box('#cdb9a5', 0, .3 + i * .29, 4.4 - i * .36, 1.2, .3, .4); see('One Pillar Pagoda, 1 pillar', 0, 0, 0, 5, 6.4, 5, 1); block(0, 0, 5.4); });
 
+  yield [0.26, 'Building an airport'];
   /* ---- hackathons: HORUS gets the airport it deserves ---- */
   const wingShape = (B, c, pts, d, y, dih, sd) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1] * sd))); let g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: .05, bevelThickness: .04, bevelSegments: 1 }); if (g.index) g = g.toNonIndexed(); g.computeVertexNormals(); B.add(g, c, 0, y, 0, 1, 1, 1, Math.PI / 2 - dih * sd, 0, 0); };
   function airliner(B, tail = '#4b2a7a', belly = '#e7e9f1', gear = true) { // faces +x, about 15 long, wheels on y = 0
@@ -430,6 +442,7 @@ function buildWorld(THREE) {
     for (const [x, t] of [[1.600, 'AWS 2020'], [4.1, 'OCR 2019']]) { B.box('#1b1030', x, 0, 4.6, 1.5, .95, 1.3); B.box('#2c1d4a', x, .95, 4.6, 1.2, .12, 1); B.lathe('#dfe3ee', [[.42, 0], [.4, .1], [.12, .22], [.1, .62], [.26, .74], [.6, 1.1], [.74, 1.75], [.68, 1.76], [.5, 1.15], [0, .9]], x, 1.07, 4.6, 20); for (const s of [-1, 1]) B.add(T.ring, '#cfd4e2', x + s * .62, 2.2, 4.6, .8, 1, .8, 0, 0, -s * 1.571); sign(B, '', '#1b1030', C.white, x, .08, 5.26, 1.36, .8, 0, (c, w, h) => { type(c, '2nd', w / 2, h * .36, h * .52, '#ffd21f'); type(c, t, w / 2, h * .76, h * .28, '#fff', w * .9, 'center', 600); }, 150); see('trophy, 2nd, 1.00', x, 0, 4.6, 1.8, 3.1, 1.4, 1); }
     see('airport, small, 0.88', -6.4, 0, -6.6, 15, 7, 9); block(-9, -7, 5); block(-2, -7, 5); block(13.4, -8, 3); palm(-12.8, 4.6, .95); palm(-10.8, 5.4, 1.1); palm(7.2, 5.2, 1.05); palm(9.4, 4.7, .9); flowers(-9, 6.7, 4, .8); flowers(4, 6.8, 5, .7);
   }); milestone(297, -7.6, '2020');
+  yield [0.28, 'Crossing the Red River'];
   // Long Bien bridge over the Red River
   chunk(); { const X0 = 331, X1 = 374, wat = (c, x, z, w, d, y) => shine.add(T.box, c, x, y, z, w, .02, d);
     wat(C.river, 352.5, -60, 45, 280, -2.2); for (let i = 0; i < 46; i++) wat(C.river2, 338 + rnd() * 29, -80 + rnd() * 130, 1.6 + rnd() * 4, .16, -2.17);
@@ -442,6 +455,7 @@ function buildWorld(THREE) {
     see('Long Biên bridge, 1902, still fine', 352.5, 0, 0, 43, 6.4, 7.8, 1);
     for (const [x, z, ry] of [[343, 9, .4], [362, 13, -.3], [346, -17, .9]]) B.at(x, -2.2, z, ry, 1, () => { B.add(T.ico, '#5b3d34', 0, .12, 0, 5, .8, 1.3); B.box('#8a6048', 0, .3, 0, 3.6, .12, .8); B.add(T.cyl, '#c9a566', -.4, .8, 0, 1.2, 1.7, 1.1, 0, 0, 1.571); man({ x: 1.4, y: .3, z: 0, ry: -1.3, top: C.dao, hat: 'non', aL: [.9, .1, .6], aR: [1.1, .1, .4], hold: (B, w) => B.beam('#caa05a', [w[0] - .9, w[1] + .9, w[2]], [w[0] + .9, w[1] - 1.1, w[2]], .05), do: 'bend', lean: .3 }); }); see('sampan, 0.98', 343, -2.2, 9, 5, 2.4, 3); see('sampan, 0.97', 362, -2.2, 13, 5, 2.4, 3);
   }
+  yield [0.285];
   // open source: the hill, one open tunnel, one blocked
   chunk(); B.cut = true;
   const hill = (x, z, w, h, d, c) => { const g = T.dome.clone(), P = g.attributes.position, N = g.attributes.normal; for (let i = 0; i < P.count; i++) { const a = P.getX(i), b = P.getY(i), e = P.getZ(i), l = Math.hypot(a, b, e) || 1; N.setXYZ(i, a / l, b / l, e / l); const k = 1 + .05 * Math.sin(a * 9 + e * 7) * (b > .02); P.setXYZ(i, a * k, b * k, e * k); } B.add(g, c, x, -.05, z, w, h * 2, d); };
@@ -481,6 +495,7 @@ function buildWorld(THREE) {
   }); milestone(421.6, -4.8, 'Code');
   chunk(); { const z = at(444).cz - 7.4; B.at(444, 0, z, 0, 1, () => { pave(0, 1.6, 10, 5); for (const x of [-3.4, 3.4]) B.box(C.steel, x, 0, -.1, .3, 2.6, .3); B.box(C.ink, 0, 2.2, -.1, 9.3, 3.1, .22); man({ x: 1.2, z: 2, ry: 2.6, top: '#ee4c2c', aR: [2.2, .2, .2] }); board('pytorch', '#fff', 3.700, .45, .1, 1.7, 1.6, 0, .1, 130); B.box(C.ink, 3.7, .35, -.02, 1.9, 1.8, .16); B.box('#ee4c2c', 2.1, 0, 2, .7, .55, .5); see('typo, 1 letter, 0.99', 0, 2.2, 0, 9.2, 3.1, .3, 1); see('contributor', 1.2, 0, 2, .9, 1.8, .8, 1); block(0, 0, 3); }); dyn.diffAt = [444, 2.3, z + .04, 9.1, 2.9]; }
 
+  yield [0.295];
   /* ---- WorldQuant: an invented building ---- */
   chunk(); B.at(470, 0, -13, 0, 1, () => {
     const K = '#1a1822', K2 = '#262333', W = 9.4, D = 7.6, H = 36; B.as(4, () => { B.box('#5a5566', 0, -.05, .8, 21, .1, 15.4); for (let i = 0; i < 4; i++) B.box(['#464154', '#4e495c', '#565164', '#5e596c'][i], 0, 0, D / 2 + .2 - i * .0, W + 5 - i * .9, .16 * (i + 1), 3.6 - i * .8); });
@@ -502,6 +517,7 @@ function buildWorld(THREE) {
     for (const s of [-1, 1]) { B.cyl('#2a2636', s * 9.4, 0, -8, .75, .5); B.cyl('#3a3448', s * 9.4, .5, -8, .6, .5); inB(lamp, () => B.add(T.disc, '#dcd8ff', s * 9.4, 1.03, -8, 1.05, 1, 1.05)); }
     block(0, 0, 6.6); for (const [x, zz, s] of [[-9.4, 3, .95], [-9.6, -2.6, 1.1], [9.6, 2.6, 1], [9.7, -3, 1.15], [-9.2, 6, .7], [9.4, 6, .75]]) pine(x, zz, s); dyn.tower = [470, H + 6, -13]; dyn.blink = [[470 + W / 2 + .5, H + 13.1, -13.2], [470 - W / 2 - .5, H + 6, -13.2]]; dyn.wqSpot = [470, .2, -13 + 6];
   }); milestone(458, -2.8, 'now');
+  yield [0.3];
   // Hoan Kiem lake, after dark
   const LX = 524, LZ = -23; chunk();
     fan(shine, C.water, HK.cx, HK.cz, HK.shore, .03, 8); band(ground, '#cdb3b4', HK.shore, -.2, 2.1, .012, 4, true); { const I = HK.shore, O = HK.out(.34); for (let i = 0; i < I.length; i++) { const j = (i + 1) % I.length; lay(B, C.kerb, I[i], O[i], O[j], I[j], .14, 0); const v = (p, y) => [p[0], y, p[1]]; B.quad('#a39894', v(O[j], .14), v(O[j], 0), v(O[i], 0), v(O[i], .14), 0); B.quad('#8f8488', v(I[i], .14), v(I[i], 0), v(I[j], 0), v(I[j], .14), 0); } }
@@ -524,12 +540,13 @@ function buildWorld(THREE) {
   for (let i = 0; i < 9; i++) lantern(503 + i * 3.6, 3.3 + Math.sin(i * 1.9) * .22, -9.2, i % 3 === 1 ? C.sun : C.red, .9); for (const x of [501.4, 516, 533]) B.box('#4a4468', x, 0, -9.2, .12, 3.8, .12); B.beam('#4a4468', [501.4, 3.75, -9.2], [533, 3.75, -9.2], .04);
   flame(500, -11, 1.1); milestone(513.4, -6.5, 'end');
   for (const x of [436.8, 452, 487, 497, 560, 578, 594, 616, 634, 652, 672, 694]) { const g = at(x); chunk(); streetLamp(x, g.cz - 5, 1); }
+  yield [0.31, 'Filling in the back streets'];
   /* ---- fill: terraces along the road and the back streets, a park and paddies on the near side ---- */
   const FRONT = [[-170, -151], [-146, -115], [-110, -77], [-72, -23], [146.8, 149], [191.6, 193.4], [247.4, 254], [486.8, 494], [559, 596], [601, 644], [649, 688], [693, 712]];
   chunk(); for (const [a, b] of FRONT) for (let x = a; x < b - 2.4;) { const w = 2.5 + rnd() * .7, o = -(6 + rnd() * .3), q = path[offAt(x + w / 2, o).i], X = [[-1, -5], [1, -5], [-1, -14.4], [1, -14.4]].map(([u, d]) => q.cx - q.tz * d + q.tx * u * w / 2), clear = s => X.every(v => v > s + 2.3) || X.every(v => v < s - 2.3); // the whole house has to miss the side street, not only its door
     if (!SIDE.every(clear)) { x += .4; continue; } roadside(q.cx, o, () => tube(0, 0, w, 2 + Math.floor(rnd() * 3), 1 + Math.floor(rnd() * 7))); x += w + .06; }
   const busyRow = (x, r) => (x > 262 && x < 420) || (x > 493 && x < 556 && r < 2) || (x > 199 && x < 207) || (r === 0 && ((x > 98 && x < 118) || (x > 161 && x < 193))) || SIDE.some(s => Math.abs(s - x) < 3.7);
-  for (let c = 0; c < 12; c++) { chunk(); Builder.low = true; const x0 = X0 + 2 + c * 77;
+  for (let c = 0; c < 12; c++) { yield [.32 + c / 120]; chunk(); Builder.low = true; const x0 = X0 + 2 + c * 77;
     for (let r = 0; r < 4; r++) for (let x = x0; x < x0 + 77;) { FAR = r > 0;
       let w = 2.5 + rnd() * .9; const z = -27.300 - r * 13, xx = x + w / 2; if (busyRow(xx, r)) { x += .6; continue; } x += w + .05; const u = rnd();
       if (u < .05) { B.box(C.grass2, xx, -.03, z - 3.2, w, .08, 6.4); tree(xx, z - 2, 1.15); continue; }
@@ -541,13 +558,14 @@ function buildWorld(THREE) {
     Builder.low = false; }
   // street trees and lamps on the far pavement, only where nothing is on show
   { chunk(); const quiet = x => !stops.some(s => x > s.ex[0] - 5 && x < s.ex[1] + 4) && !(x > 18 && x < 31) && !(x > 55 && x < 71) && !(x > 113 && x < 148) && !(x > 192 && x < 213) && !(x > 212 && x < 243) && !(x > 254 && x < 331) && !(x > 331 && x < 412) && !SIDE.some(s => Math.abs(s - x) < 3); for (let x = -168; x < 708; x += 6.5) if (quiet(x) && !(x > 495 && x < 556)) roadside([3.6, 3, 2.3].flatMap(r => [0, 1.2, -1.2, 2.4, -2.4, 3.6, -3.6].map(d => [x + d, r])).find(([q, r]) => quiet(q) && clear(...beside1(q, -4.8), r))?.[0] ?? x, -4.8, () => { const k = rnd(); k < .35 ? flame(0, 0, .72) : k < .5 ? daoTree(0, 0, .85) : tree(0, 0, .85); }); }
+  yield [0.42, 'Planting the trees'];
   // near side, in town: a strip of park with a promenade
   const nearPath = (a, b, o0, o1, y, c, s) => { let from = ix(a); const end = ix(b); for (const x of NEAR) { const m = (o0 + o1) / 2, g0 = offAt(x - HALF, m).i, g1 = offAt(x + HALF, m).i; if (g1 <= from || g0 >= end) continue; if (g0 > from) ribbon(ground, from, g0, o0, o1, y, c, 2, s); from = g1; } if (from < end) ribbon(ground, from, end, o0, o1, y, c, 2, s); }; for (const [a, b] of [[-172, 200], [206, 330], [411, 712]]) nearPath(a, b, 5.6, 6.1, .05, C.leaf2, 5);
   for (const [a, b] of [[-172, 193], [455, 712]]) { nearPath(a, b, 9.2, 11.4, .03, '#d9c3a4', 4); nearPath(a, b, 9.05, 9.2, .06, C.kerb, 0); nearPath(a, b, 11.4, 11.55, .06, C.kerb, 0); }
   { let i = 0; for (let x = -168; x < 708; x += 5.2, i++) { if (i % 14 === 0) chunk(); if ((x > 189 && x < 455) || NEAR.some(s => Math.abs(s - x) < 3.6)) continue; roadside(x, 0, () => {
     const k = i % 6; if (k === 0) flowers(0, 7.6, 3.6, .9); else if (k === 1) { bush(-.8, 7.7, 1.2); bush(.4, 7.5, .9, C.leaf); bush(1.3, 7.8, 1.1, C.leaf3); } else if (k === 2) { bench(0, 8.4, Math.PI * (rnd() < .5 ? 0 : 1)); if (rnd() < .7) man({ x: -.3, z: 8.45, ry: rnd() < .5 ? .2 : -.4, sit: true, y: -.38, top: pick(TOPS), long: rnd() < .5, aL: [.9, 0, .8] }); } else if (k === 3) hedge(0, 7.6, 3.6); else if (k === 4) { flowers(-.6, 7.6, 2.2, .9); if (rnd() < .5) man({ x: 1.6, z: 10.2, ry: 1.57, top: pick(TOPS), shorts: true, aL: [.8, 0, 1.3], aR: [-.7, 0, 1.3], lL: [-.7, -.9], lR: [.8, -.3], lean: .12, hat: rnd() < .4 ? 'cap' : null }); } else if (x > 455 && !(x > 509 && x < 526)) streetLamp(0, 6.6, -1); else B.box(C.kerb, 0, 0, 7.5, .7, .5, .7);
     if (x > 488 && x < 548) return; if (i % 3 === 1 && !ROWS.some(r => x > r[1] && x < r[2] && Math.abs(cz(x) + 14.3 - r[0]) < 3.6)) tree((rnd() - .5) * 2, 13.6 + rnd() * 1.5, .8 + rnd() * .2); if (i % 7 === 3 && i % 3 !== 1 && !ROWS.some(r => x > r[1] && x < r[2] && Math.abs(cz(x + 1.5) + 13.4 - r[0]) < 3.4)) palm(1.5, 13.4, .8); }); } }
-  for (let c = 0; c < 12; c++) { chunk(); Builder.low = true; FAR = true; const x0 = X0 + 2 + c * 77; for (const [z, back] of [[26.4, 1], [40, 0], [45.6, 1], [59.2, 0], [64.8, 1]]) for (let x = x0; x < x0 + 77;) { const w = 2.6 + rnd() * .9, X = x + w / 2; if ((X > 196 && X < 561) || NEAR.some(s => Math.abs(s - X) < 3.7)) { x += .7; continue; } x += w + .05; const u = rnd(); if (u < .1) { B.box(C.grass2, X, -.03, back ? z + 3.2 : z - 3.2, w, .08, 6.2); tree(X, back ? z + 3 : z - 3, 1.05); continue; } B.at(X, 0, z, back ? Math.PI : 0, 1, () => tube(0, 0, w, 2 + Math.floor(rnd() * 3), 0, false)); if (rnd() < .5) { const k = B.at; void k; B.box(pick([C.tile, '#5f8fb0', '#e6d8d2']), X, 5.4 + rnd(), back ? z + 5.4 : z - 5.4, w * .5, .8, 1.2); } } Builder.low = false; }
+  for (let c = 0; c < 12; c++) { yield [.43 + c / 120]; chunk(); Builder.low = true; FAR = true; const x0 = X0 + 2 + c * 77; for (const [z, back] of [[26.4, 1], [40, 0], [45.6, 1], [59.2, 0], [64.8, 1]]) for (let x = x0; x < x0 + 77;) { const w = 2.6 + rnd() * .9, X = x + w / 2; if ((X > 196 && X < 561) || NEAR.some(s => Math.abs(s - X) < 3.7)) { x += .7; continue; } x += w + .05; const u = rnd(); if (u < .1) { B.box(C.grass2, X, -.03, back ? z + 3.2 : z - 3.2, w, .08, 6.2); tree(X, back ? z + 3 : z - 3, 1.05); continue; } B.at(X, 0, z, back ? Math.PI : 0, 1, () => tube(0, 0, w, 2 + Math.floor(rnd() * 3), 0, false)); if (rnd() < .5) { const k = B.at; void k; B.box(pick([C.tile, '#5f8fb0', '#e6d8d2']), X, 5.4 + rnd(), back ? z + 5.4 : z - 5.4, w * .5, .8, 1.2); } } Builder.low = false; }
   { // out in the fields: farmhouses, bamboo, ponds, a village pagoda
     const farm = (x, z, ry = 0) => B.at(x, 0, z, ry, 1, () => { B.box('#d9c3a4', 0, -.04, 1, 11, .1, 9); B.box(pick(walls), -1, 0, -1, 6.4, 2.6, 3.4); B.prism(C.tile, -1, 2.6, -1, 4.4, 1.5, 7, 1.571); B.box(C.trunk, -1, 0, .74, 1, 1.9, .1); for (const k of [-3, 1]) B.box(GRN, k, .8, .74, .9, 1, .1); B.box('#cbb69a', 3.6, 0, -1.6, 2, 1.7, 2); B.prism('#c9a566', 3.6, 1.7, -1.6, 2.8, 1, 2.6); B.lathe('#d8b35a', [[1.2, 0], [1.3, .8], [.8, 1.9], [0, 2.7]], -4.6, 0, 2.6, 12); tree(4.4, 3, .9); for (let i = 0; i < 4; i++) B.ico(['#c8743a', C.white, '#6b5148'][i % 3], .5 + i * .6, .22, 3 + (i % 2) * .7, .34, .34, .46); }), bamboo = (x, z) => B.at(x, 0, z, 0, 1, () => { for (let i = 0; i < 9; i++) { const a = i * 2.4, r = .3 + i * .12, tx = Math.cos(a) * (r + 1.2), tz = Math.sin(a) * (r + 1.2); B.limb('#8fae4c', [Math.cos(a) * r, 0, Math.sin(a) * r], [tx, 4.2, tz], .12); B.ico(C.leaf3, tx, 4.1, tz, 1.5, .8, 1.2); B.ico(C.leaf2, tx * .8, 3, tz * .8, 1.1, .7, 1); } });
     chunk(); for (const [x, z, a] of [[226, 47, .3], [262, 44, -.4], [301, 49, .2], [320, 40, 1.2], [430, 46, .1], [446, 58, -.5]]) farm(x, z, a); for (const [x, z] of [[214, 40], [244, 50], [252, 38], [282, 46], [312, 58], [416, 40], [440, 38], [388, 34], [394, 46], [383, 22], [404, 28]]) bamboo(x, z); for (const [x, z, w, d] of [[275, 55, 14, 9], [236, 60, 12, 8], [424, 60, 12, 8]]) { B.box(C.soil, x, -.05, z, w + .8, .18, d + .8); shine.add(T.box, C.water, x, .14, z, w, .02, d); } for (let i = 0; i < 46; i++) { const x = 378 + (i * 7.7) % 34, z = 12 + (i * 11.3) % 56; if (z > 14) tree(x, z, .9 + (i % 5) * .12); }
@@ -569,9 +587,10 @@ function buildWorld(THREE) {
   chunk(); B.at(236, .05, cz(236) + 15.5, .5, 1, () => { // water buffalo, properly this time
     const G = '#5d5160', H = '#4c4250'; B.ico(G, 0, 1.02, 0, 2.3, 1.15, 1.05); B.ico(G, .75, 1.15, 0, 1.1, 1.05, .95); B.ico(G, -.8, 1.08, 0, .95, 1, .95); for (const p of [[-.8, .28], [-.75, -.28], [.75, .3], [.8, -.3]]) { B.limb(H, [p[0], .8, p[1]], [p[0] + .04, .38, p[1]], .3); B.limb(H, [p[0] + .04, .4, p[1]], [p[0], 0, p[1]], .2); } B.limb(G, [1.1, 1.2, 0], [1.6, 1.15, 0], .5); B.ico(H, 1.78, 1.05, 0, .72, .46, .42); B.ico('#3a323f', 2.08, .96, 0, .22, .26, .32); for (const s of [-1, 1]) { let p = [1.62, 1.28, s * .14]; for (let i = 1; i < 6; i++) { const q = [1.62 - i * .1, 1.3 + Math.sin(i * .5) * .22, s * (.14 + Math.sin(i * .5) * .62)]; B.limb('#d9d2cc', p, q, .15 - i * .02); p = q; } B.add(T.nub, H, 1.56, 1.16, s * .3, .16, .12, .26); } B.limb(H, [-1.2, 1.2, 0], [-1.45, .5, .05], .09); man({ x: -.1, y: .72, z: 0, ry: 1.57, s: .72, sit: true, top: C.red, hat: 'non', lL: [.9, -.9], lR: [.9, -.9] }); see('water buffalo, 0.97', .2, 0, 0, 3.6, 2.4, 1.8, 1); });
 
+  yield [0.54, 'Parking the motorbikes'];
   /* ---- street life: whatever pavement is still empty gets used, as it does in Hanoi ---- */
   { const G = new Uint8Array(910 * 64), gi = (x, z) => { const a = Math.floor(x) + 180, b = Math.floor(z) + 34; return a < 0 || a > 909 || b < 0 || b > 63 ? -1 : b * 910 + a; };
-    for (const L of [...chunks, ...folks]) { const P = L.p.a, n = L.p.length; for (let i = 0; i < n; i += 9) { const ya = P[i + 1], yb = P[i + 4], yc = P[i + 7]; if (ya < .16 && yb < .16 && yc < .16 || ya > 3.6 && yb > 3.6 && yc > 3.6 || P[i + 2] < -34 || P[i + 2] > 30) continue; const x0 = Math.min(P[i], P[i + 3], P[i + 6]), x1 = Math.max(P[i], P[i + 3], P[i + 6]), z0 = Math.min(P[i + 2], P[i + 5], P[i + 8]), z1 = Math.max(P[i + 2], P[i + 5], P[i + 8]); if (z1 < -34 || z0 > 30) continue; for (let x = Math.floor(x0); x <= x1; x++) for (let z = Math.floor(z0); z <= z1; z++) { const k = gi(x, z); if (k >= 0) G[k] = 1; } } }
+    let nth = 0; for (const L of [...chunks, ...folks]) { if (++nth % 6 === 0) yield [.55]; const P = L.p.a, n = L.p.length; for (let i = 0; i < n; i += 9) { const ya = P[i + 1], yb = P[i + 4], yc = P[i + 7]; if (ya < .16 && yb < .16 && yc < .16 || ya > 3.6 && yb > 3.6 && yc > 3.6 || P[i + 2] < -34 || P[i + 2] > 30) continue; const x0 = Math.min(P[i], P[i + 3], P[i + 6]), x1 = Math.max(P[i], P[i + 3], P[i + 6]), z0 = Math.min(P[i + 2], P[i + 5], P[i + 8]), z1 = Math.max(P[i + 2], P[i + 5], P[i + 8]); if (z1 < -34 || z0 > 30) continue; for (let x = Math.floor(x0); x <= x1; x++) for (let z = Math.floor(z0); z <= z1; z++) { const k = gi(x, z); if (k >= 0) G[k] = 1; } } }
     const roomy = (x, z, r) => { for (let a = -r; a <= r; a += .5) for (let b = -r; b <= r; b += .5) { const k = gi(x + a, z + b); if (k < 0 || G[k]) return false; } return true; }, take = (x, z, r) => { for (let a = -r; a <= r; a += .5) for (let b = -r; b <= r; b += .5) { const k = gi(x + a, z + b); if (k >= 0) G[k] = 1; } };
     const street = (x, z, m) => [...SIDE, ...(z > cz(x) ? NEAR : [])].some(q => Math.abs(q - x) < 2.1 + m) || ROWS.some(q => x > q[1] && x < q[2] && Math.abs(q[0] - z) < 2 + m) || HK.wet(x, z) < 1.2 + m || (z < -20 && Math.abs(inHK(x, z)) < 2 + m), slab = (x, z) => z < cz(x) && (x < 262 || x > 420) || paved.some(q => x > q[0] + .6 && x < q[1] - .6 && z > q[2] + .6 && z < q[3] - .6);
     const show = x => stops.some(q => x > q.ex[0] - 2 && x < q.ex[1] + 1), gate = x => (x > 17 && x < 32) || (x > 196 && x < 211) || (x > 324 && x < 414);
@@ -580,7 +599,7 @@ function buildWorld(THREE) {
     const stall = (x, z, a) => B.at(x, 0, z, a, 1, () => { umbrella(0, 0, pick([C.red, C.blue, C.sea, C.sun, '#ff7a33'])); B.box('#a5714c', .1, .34, .5, .9, .06, .6); for (const q of [-.25, .4]) B.box(C.ink, q, 0, .5, .06, .34, .5); B.cyl('#cfd2e0', -.1, .4, .5, .1, .26); for (let i = 0; i < 3; i++) B.cyl(C.white, .2 + i * .14, .4, .55, .05, .11); for (const [X, Z] of [[-.9, .4], [1, .9], [.1, 1.35]]) B.box(pick([C.red, C.blue]), X, 0, Z, .34, .32, .34); man({ x: -.9, z: .4, y: -.16, ry: 1.3, sit: true, top: pick(TOPS), hat: rnd() < .5 ? 'non' : null, long: true }); if (rnd() < .7) man({ x: 1, z: .9, y: -.16, ry: -2, sit: true, top: pick(TOPS), aR: [1.2, .1, 1.1] }); });
     const pit = (x, z) => { B.box(C.kerb, x, 0, z, 1.5, .1, 1.5); B.box('#6e5240', x, .02, z, 1.2, .1, 1.2); rnd() < .3 ? flame(x, z, .78) : tree(x, z, .82 + rnd() * .16); };
     const bin = (x, z) => { B.cyl('#2b7f58', x, 0, z, .3, .85); B.cyl('#1f5c40', x, .85, z, .33, .1); }, sweets = (x, z, a) => B.at(x, 0, z, a, 1, () => { bicycle(() => { B.box('#d9b26a', -.62, .82, 0, .8, .12, .7); for (let i = 0; i < 8; i++) B.ico(['#ffb02e', '#7cc04b', '#e2483b', C.dao2][i % 4], -.9 + (i % 4) * .2, 1, (i > 3 ? .16 : -.16), .24, .24, .24); }); man({ x: .1, z: .62, ry: .3, top: pick(TOPS), hat: 'non' }); });
-    let last = -999; for (let x = -168; x < 706; x += 2.1) { if (x - last > 58) { chunk(); last = x; } if (gate(x)) continue; const g = at(x), a = Math.atan2(-g.tz, g.tx);
+    let last = -999; for (let x = -168; x < 706; x += 2.1) { if (++nth % 16 === 0) yield [.6 + (x + 168) / 7300]; if (x - last > 58) { chunk(); last = x; } if (gate(x)) continue; const g = at(x), a = Math.atan2(-g.tz, g.tx);
       for (const o of [-4.25, -7.6, -11.2, -14.8, -18.4]) { // the far side: from the kerb back to the houses
         const X = g.cx - g.tz * o + (rnd() - .5) * .8, Z = g.cz + g.tx * o, deep = o < -5; if (Z < -21.5 || street(X, Z, 1.6) || !slab(X, Z)) continue; const u = rnd(), on2 = show(X), big = roomy(X, Z, 2.1);
         if (on2) { if (!deep && u < .25 && roomy(X, Z, .8)) { u < .04 ? bin(X, Z) : u < .17 ? sweets(X, Z, a) : 0; take(X, Z, 5); } continue; }
@@ -588,6 +607,7 @@ function buildWorld(THREE) {
       if (x > 208 && x < 455 && !(x > 206 && x < 328)) continue; const X = g.cx - g.tz * 4.5, Z = g.cz + g.tx * 4.5; if (street(X, Z, 1.8) || !roomy(X, Z, 1) || stops.some(q => Math.abs(q.x - x) < 7)) continue; const u = rnd(); // the near side stays low, so nothing gets between you and the truck
       if (u < .16 && roomy(X, Z, 1.6)) { parked(X, Z, 3, a); take(X, Z, 7); } else if (u < .26) { bench(X, Z + .2, a + Math.PI); take(X, Z, 6); } else if (u < .275) { bin(X, Z); take(X, Z, 9); } else if (u < .4) { sweets(X, Z, a + Math.PI); take(X, Z, 6); } } }
 
+  yield [0.72, 'Tangling the cables'];
   /* ---- tangled cables ---- */
   const STONES = [2.4, 39.5, 74.4, 91, 120.6, 160.4, 222, 256.4, 297, 421.6, 458, 513.4]; let cables;
   { const seg = []; let last = null; chunk();
@@ -598,6 +618,7 @@ function buildWorld(THREE) {
       if (last) for (let k = 0; k < 8; k++) { const o = (k % 4 - 1.5) * .42, h = 5.6 - (k > 3) * (.35 + rnd() * .3), sag = .5 + rnd() * 1.2; let pr = null; for (let i = 0; i <= 10; i++) { const t = i / 10, v = [last[0] + (px - last[0]) * t, h - Math.sin(t * Math.PI) * sag, last[1] + (pz - last[1]) * t + o]; if (pr) seg.push(...pr, ...v); pr = v; } } last = [px, pz]; }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)); scene.add(cables = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#3a2950' }))); }
 
+  yield [0.74, 'Loading it all on the graphics card'];
   /* ---- commit merged meshes ---- */
   const signMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: .34, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -40 });
   // once a mesh is on the graphics card its copies in memory go: about 230 MB, which a phone would miss
@@ -609,11 +630,14 @@ function buildWorld(THREE) {
     return out;
   }
   const mesh = (b, m, cast) => { const town = m === lit || m === folkMat || m === kit.litCut, g = b.geo(!town); b.p = b.n = b.c = b.k = b.aP = b.aA = null; if (town && g.boundingSphere.radius > 90) return stretches(g).map(q => dressed(q, m, cast, true)); return dressed(g, m, cast, town); }, dressed = (g, m, cast, town) => { const o = new THREE.Mesh(g, m); if (town) for (const k in g.attributes) g.attributes[k].onUpload(gone); o.castShadow = cast; o.receiveShadow = town; o.matrixAutoUpdate = false; scene.add(o); return o; };
-  const folkMesh = []; mesh(ground, lit, false); chunks.forEach(c => { if (c.p.length) mesh(c, c.cut ? kit.litCut : lit, true); }); folks.forEach(c => { if (c.p.length) for (const m of [mesh(c, folkMat, true)].flat()) { m.customDepthMaterial = folkDepth; folkMesh.push(m); } }); mesh(shine, lit, false);
+  const folkMesh = []; mesh(ground, lit, false);
+  for (const [i, c] of chunks.entries()) { yield [.76 + .12 * i / chunks.length]; if (c.p.length) mesh(c, c.cut ? kit.litCut : lit, true); }
+  for (const [i, c] of folks.entries()) { yield [.88 + .06 * i / folks.length]; if (c.p.length) for (const m of [mesh(c, folkMat, true)].flat()) { m.customDepthMaterial = folkDepth; folkMesh.push(m); } } mesh(shine, lit, false);
   const lampMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8, side: THREE.DoubleSide }), poolMat = new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending });
   const lampMesh = mesh(lamp, lampMat, false), poolMesh = mesh(pool, poolMat, false); poolMesh.renderOrder = 1;
   { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(sp, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(sn, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(suv, 2)); const m = new THREE.Mesh(g, signMat); m.receiveShadow = true; scene.add(m); } 
 
+  yield [0.94, 'Letting the traffic out'];
   /* ---- things that move ---- */
   const small = (fn, raw) => { const k = B, c = Builder.cull; Builder.cull = false; B = new Builder(); fn(B); const g = B.geo(raw); B = k; Builder.cull = c; return g; };
   const rider = (B, load) => { scooter(B, C.white); const h = pick(['hard', 'cap', 'hard']); figure(B, { x: -.18, y: .0, z: 0, ry: Math.PI / 2, sit: true, lean: .12, top: '#ffffff', legs: '#3f4a68', hat: h, hatC: '#ffffff', aL: [1.05, .12, .35], aR: [1.05, .12, .35], lL: [1.35, -1.25], lR: [1.35, -1.25], long: load === 1 }); if (load === 1) figure(B, { x: -.62, y: .06, z: 0, ry: Math.PI / 2, sit: true, top: '#f3a6c0', legs: '#57536a', hat: 'hard', hatC: '#ffd25e', aL: [.8, .1, .7], aR: [.8, .1, .7], lL: [1.3, -1.2], lR: [1.3, -1.2] }); if (load === 2) { B.box('#3f9f5a', -.82, .84, 0, .6, .62, .62); B.box('#ffffff', -.82, 1.1, 0, .62, .1, .64); } };
@@ -733,6 +757,7 @@ function buildWorld(THREE) {
   const way = []; function been(x, z, cut) { const l = way[way.length - 1]; if (l && !cut && (l[0] - x) ** 2 + (l[1] - z) ** 2 < 2.2) return; if (way.length >= TN) way.splice(1, 1200); way.push([x, z, cut ? 1 : 0]); }
   function drawTrail(k) { // k: how much of it is drawn
     if (k === 'build') { let i = 0; for (let j = 1; j < way.length; j++) { const a = way[j - 1], b = way[j]; if (b[2]) continue; const dx = b[0] - a[0], dz = b[1] - a[1], l = Math.hypot(dx, dz) || 1, nx = -dz / l * 1.15, nz = dx / l * 1.15, ex = dx / l * .35, ez = dz / l * .35, y = .5; for (const [x, z] of [[a[0] - ex + nx, a[1] - ez + nz], [a[0] - ex - nx, a[1] - ez - nz], [b[0] + ex - nx, b[1] + ez - nz], [a[0] - ex + nx, a[1] - ez + nz], [b[0] + ex - nx, b[1] + ez - nz], [b[0] + ex + nx, b[1] + ez + nz]]) { tp[i++] = x; tp[i++] = y; tp[i++] = z; } } trail.n = i / 3; trailG.attributes.position.needsUpdate = true; k = 0; } trail.visible = k > 0; trailG.setDrawRange(0, Math.floor(trail.n * k / 6) * 6); }
+  yield [0.98, 'Putting the truck together'];
   /* ---- the car ---- */
   const car = new THREE.Group(), body = new THREE.Group(); car.add(body);
   const prof = (pts, w, c, B) => { const s = new THREE.Shape(pts.map(p => new THREE.Vector2(p[0], p[1]))), g = new THREE.ExtrudeGeometry(s, { depth: w - .2, bevelEnabled: true, bevelSize: .1, bevelThickness: .1, bevelSegments: 2 }).translate(0, 0, -(w - .2) / 2); g.computeVertexNormals(); B.add(g, c, 0, 0, 0, 1, 1, 1); };

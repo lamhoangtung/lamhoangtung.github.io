@@ -17,11 +17,29 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c4a9e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 31V13a11 11 0 0 1 22 0v18z' fill='%23fff'/%3E%3Cpath d='M5 15v-2a11 11 0 0 1 22 0v2z' fill='%23d8262c'/%3E%3Cpath d='M12 19v9h9' fill='none' stroke='%23241433' stroke-width='3.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=57ce7bb8">
+<link rel="stylesheet" href="style.css?v=e79c3ad2">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('boot')</script>
 </head>
 <body class="resume" data-at="start">
-<div id="boot"><span data-truck></span><p>Hoàng Tùng Lâm</p><small>Building Hanoi</small><button id="tap" type="button" hidden>Tap to start</button><button type="button" onclick="window.__skip=1;document.documentElement.classList.remove('boot')">Just show me the resume</button></div>
+<div id="boot"><p>Hoàng Tùng Lâm</p>
+  <div class="run" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100"><b><i></i></b><div class="go"><span data-truck></span></div><u></u></div>
+  <strong>Loading, <span>0</span>%</strong><small>Fetching the truck</small><em></em>
+  <button id="tap" type="button" hidden>Tap to start</button><button type="button" onclick="window.__skip=1;document.documentElement.classList.remove('boot')">Just show me the resume</button></div>
+<script>
+// The loading screen. Each finished piece of work moves the truck to where it really is; between two pieces it creeps on, slower and slower.
+// The browser runs that movement by itself, so it goes on even while the page is busy.
+(() => { const root = document.documentElement, $ = s => document.querySelector('#boot ' + s), go = $('.go'), fill = $('b i'), num = $('strong span'), what = $('small'), note = $('em'), bar = $('.run');
+  let shown = 0, next = 0, timer = 0, said = 0, since = 0, wait = 0; const on = () => root.classList.contains('boot'), move = (p, how) => { for (const [e, t] of [[go, `translateX(${p * 100}%)`], [fill, `scaleX(${p})`]]) { e.style.transition = 'transform ' + how; e.style.transform = t; } };
+  const look = () => { if (!on()) { clearInterval(timer); timer = 0; return; } const m = new DOMMatrix(getComputedStyle(go).transform).m41 / (go.offsetWidth || 1), n = Math.max(+num.textContent, Math.min(100, Math.round(m * 100))); if (n !== +num.textContent) { num.textContent = n; bar.setAttribute('aria-valuenow', n); }
+    if (next && performance.now() - said > 650) { what.textContent = next; next = 0; said = performance.now(); }
+    if (!note.textContent && performance.now() - since > 7000) note.textContent = shown < .36 ? 'Slow connection. It is still coming.' : 'It is a whole city, so this takes a moment.'; };
+  window.BOOT = { at(p, say, creep = .04) { if (!on()) return; if (!timer) { timer = setInterval(look, 80); since = performance.now(); } if (say) next = say; if (p <= shown && p) return; shown = p; clearTimeout(wait);
+    if (p >= 1) return move(1, '.2s ease-out'); move(p, '.25s ease-out'); wait = setTimeout(() => move(Math.min(.99, p + creep), '6s cubic-bezier(.1,.7,.3,1)'), 250); } };
+  BOOT.at(.01, 'Fetching the truck', .05);
+  // if a piece of the town never arrives, there is still the resume
+  addEventListener('error', e => { if (e.target?.tagName === 'SCRIPT' && /\b(three\.min|kit|traffic|world|play|drive)\.js/.test(e.target.src)) { window.__skip = 1; root.classList.remove('boot'); } }, true);
+})();
+</script>
 <canvas id="gl" aria-hidden="true"></canvas>
 <canvas id="cv" aria-hidden="true"></canvas>
 <div id="stick" aria-hidden="true"><i></i><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="5"/><path d="M4.500 21h14M29.500 21h14M24 29v14.500"/></svg></div>
@@ -231,15 +249,15 @@
 </div>
 
 <script src="logos.js?v=ff8c0e00"></script>
-<script>document.querySelector('[data-truck]').innerHTML=MARKS.truck</script>
-<script src="three.min.js?v=170c6789"></script>
+<script>document.querySelector('[data-truck]').innerHTML=MARKS.truck;BOOT.at(.05,'Fetching the city',.17)</script>
+<script src="three.min.js?v=170c6789"></script><script>BOOT.at(.24,0,.08)</script>
 <script src="doodles.js?v=437338ec"></script>
 <script src="kit.js?v=f6d7a10b"></script>
 <script src="fx.js?v=863ea599"></script>
 <script src="traffic.js?v=10d601da"></script>
-<script src="world.js?v=e75c2e4f"></script>
+<script src="world.js?v=939d1625"></script><script>BOOT.at(.32,0,.03)</script>
 <script src="play.js?v=ceb070c0"></script>
 <script src="sound.js?v=08dff369"></script>
-<script src="drive.js?v=8ec4dcd0"></script>
+<script src="drive.js?v=0c933f0e"></script>
 </body>
 </html>
