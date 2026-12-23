@@ -1,108 +1,239 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta http-equiv="X-UA-Compatible" content="ie=edge">
-    <meta name="description" content="Hoang Tung Lam's personal website">
-    <title>Hoàng Tùng Lâm</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="bootstrap.min.css">
-    <link rel="preload" as="image" href="profile.webp" type="image/webp">
-    <!-- Global site tag (gtag.js) - Google Analytics -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-K0W7L6048Z"></script>
-    <script>
-        window.dataLayer = window.dataLayer || [];
-        function gtag() { dataLayer.push(arguments); }
-        gtag('js', new Date());
-
-        gtag('config', 'G-K0W7L6048Z');
-    </script>
+<meta charset="utf-8">
+<title>Hoàng Tùng Lâm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Hoàng Tùng Lâm (Linus), Senior Machine Learning Engineer in Hanoi. A portfolio that drives itself.">
+<meta property="og:title" content="Hoàng Tùng Lâm">
+<meta property="og:description" content="Machine learning engineer in Hanoi. This portfolio drives itself.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://lamhoangtung.io.vn/">
+<meta name="theme-color" content="#0c4a9e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 31V13a11 11 0 0 1 22 0v18z' fill='%23fff'/%3E%3Cpath d='M5 15v-2a11 11 0 0 1 22 0v2z' fill='%23d8262c'/%3E%3Cpath d='M12 19v9h9' fill='none' stroke='%23241433' stroke-width='3.4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=57ce7bb8">
+<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('boot')</script>
 </head>
+<body class="resume" data-at="start">
+<div id="boot"><span data-truck></span><p>Hoàng Tùng Lâm</p><small>Building Hanoi</small><button id="tap" type="button" hidden>Tap to start</button><button type="button" onclick="window.__skip=1;document.documentElement.classList.remove('boot')">Just show me the resume</button></div>
+<canvas id="gl" aria-hidden="true"></canvas>
+<canvas id="cv" aria-hidden="true"></canvas>
+<div id="stick" aria-hidden="true"><i></i><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="4"><circle cx="24" cy="24" r="20"/><circle cx="24" cy="24" r="5"/><path d="M4.500 21h14M29.500 21h14M24 29v14.500"/></svg></div>
+<div id="bubble" role="status" aria-live="polite"></div>
 
-<body>
-    <div class="container-fluid">
-        <div class="row">
-            <div class="col-md-6" style="margin: 0px; padding: 0px">
-                <div class="jumbotron jumbotron-fluid" style="margin-bottom: 0px;">
-                </div>
-            </div>
-            <div class="col-md-6" id="content">
-                <div class="row">
-                    <div class="col-md-12 col-sm-12">
-                        <h1>Hoàng Tùng Lâm</h1>
-                    </div>
-                </div>
-                <p></p>
-                <p>
-                    Hey! I’m a <b>Senior Machine Learning Engineer</b> at <a href="https://worldquant.com">WorldQuant</a>, an
-                    industry-leading international hedge fund, and quantitative investment management firm.
-                </p>
-                <p>
-                    Before that, I was the <b>Co-Founder & CAIO</b> of a start-up called <a
-                        href="https://techainer.com">Techainer</a>, which provides various AI solutions for businesses.
-                </p>
-                <p>
-                    My work is mostly about <b>Computer Vision</b>, <b>MLOps</b>, and <b>Performance Optimization</b>.
-                </p>
-                <p>
-                    I love open source. By looking at my star pattern you can identify what I'm working on. You can also
-                    find everything that I open source on my Github account.
-                </p>
+<header id="top">
+  <a class="name" href="#start" data-go="start">Hoàng Tùng Lâm</a>
+  <div class="modes" hidden>
+    <button id="snd" type="button" aria-pressed="false" title="Music and street sounds (N)" aria-expanded="false" aria-controls="tunes"></button>
+    <button id="mapb" type="button" title="See the whole map (M)"><span data-i="map" class="ic"></span><span>Map</span></button>
+    <button id="see" type="button" aria-pressed="false" title="See what the truck sees (V)"><span data-i="eye" class="ic"></span><span><i class="wide">What the truck sees</i><i class="slim">Vision</i></span></button>
+    <button id="mode" type="button"></button>
+  </div>
+</header>
+<div id="tunes" role="dialog" aria-label="Sound" hidden>
+  <div id="tracks" role="radiogroup" aria-label="What to play"></div>
+  <label><span>Music</span><input id="vmusic" type="range" min="0" max="100"></label>
+  <label><span>Street</span><input id="vstreet" type="range" min="0" max="100"></label>
+</div>
 
-                <p>
-                    If you want to talk, the best way to contact me is usually through Facebook or Email.
-                </p>
+<main>
+<div id="sheet"><div id="stops">
+  <button id="grab" type="button" aria-label="Fold this panel away" aria-expanded="true"></button>
+  <section data-stop="start" class="current">
+    <div class="who"><img src="lam.jpg?v=fd117ee8" width="88" height="88" alt="Lâm, squinting in the sun"><h1>Hoàng Tùng Lâm</h1></div>
+    <p class="lead">Hi, I'm Lâm, or Linus if that's easier. I'm a Senior Machine Learning Engineer at WorldQuant, in Hanoi. Before that I spent years on computer vision and on making slow things fast.</p>
+    <p>In 2019 my team programmed a race truck to drive itself. Now my portfolio does too.</p>
+    <p class="reach"><a href="mailto:lamhoangtung.vz@gmail.com"><span data-i="mail"></span>lamhoangtung.vz@gmail.com</a> <a href="lam_resume.pdf?v=330f85f3"><span data-i="down"></span>Resume (PDF)</a></p>
+  </section>
 
-                <div id="icon">
-                    <div>
-                        <a href="lam_resume.pdf" target="_blank"><input type="button" value="RESUME" id="btn"></a>
-                    </div>
-                    <div style="flex-wrap:wrap; margin: 10px">
-                        <a href="mailto:lamhoangtung.vz@gmail.com" class="fa-svg-icon" target="_blank"
-                            aria-label="Email">
-                            <span>
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-                                    <path
-                                        d="M0 128C0 92.65 28.65 64 64 64H448C483.3 64 512 92.65 512 128V384C512 419.3 483.3 448 448 448H64C28.65 448 0 419.3 0 384V128zM48 128V150.1L220.5 291.7C241.1 308.7 270.9 308.7 291.5 291.7L464 150.1V127.1C464 119.2 456.8 111.1 448 111.1H64C55.16 111.1 48 119.2 48 127.1L48 128zM48 212.2V384C48 392.8 55.16 400 64 400H448C456.8 400 464 392.8 464 384V212.2L322 328.8C283.6 360.3 228.4 360.3 189.1 328.8L48 212.2z" />
-                                </svg>
-                            </span>
-                        </a>
-                        <a href="https://github.com/lamhoangtung" class="fa-svg-icon" target="_blank"
-                            aria-label="Github">
-                            <span>
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 496 512">
-                                    <path
-                                        d="M165.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6zm-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3zm44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9zM244.8 8C106.1 8 0 113.3 0 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C428.2 457.8 496 362.9 496 252 496 113.3 383.5 8 244.8 8zM97.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1zm-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7zm32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1zm-11.4-14.7c-1.6 1-1.6 3.6 0 5.9 1.6 2.3 4.3 3.3 5.6 2.3 1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2z" />
-                                </svg>
-                            </span>
-                        </a>
+  <section data-stop="haui">
+    <header><span class="plate" data-logo="haui"></span><div><h2>Hanoi University of Industry</h2><p class="role">BSc Computer Science</p><p class="when">2017 to 2021</p></div></header>
+    <p>On 1 April 2017 I pushed my first repo, hello-world. The description says "I'm just new to GitHub". It's still up.</p>
+    <p>That October I started training a network to drive a car around Udacity's simulator. This got out of hand later.</p>
+  </section>
 
-                        <a href="https://www.linkedin.com/in/lamhoangtung/" class="fa-svg-icon"
-                            target="_blank"" aria-label=" Linkedin">
-                            <span>
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512">
-                                    <path
-                                        d="M100.28 448H7.4V148.9h92.88zM53.79 108.1C24.09 108.1 0 83.5 0 53.8a53.79 53.79 0 0 1 107.58 0c0 29.7-24.1 54.3-53.79 54.3zM447.9 448h-92.68V302.4c0-34.7-.7-79.2-48.29-79.2-48.29 0-55.69 37.7-55.69 76.7V448h-92.78V148.9h89.08v40.8h1.3c12.4-23.5 42.69-48.3 87.88-48.3 94 0 111.28 61.9 111.28 142.3V448z" />
-                                </svg>
-                            </span>
-                        </a>
+  <section data-stop="zinza">
+    <header><span class="plate" data-logo="zinza"></span><div><h2>Zinza Technology</h2><p class="role">AI Engineer Intern</p><p class="when">July to December 2018</p></div></header>
+    <p>My first AI job was reading handwritten Vietnamese addresses. There was never enough handwriting, so I built a pipeline that faked it.</p>
+    <ul class="nums"><li><b>60M</b> fake addresses, at most</li><li><b>20%</b> lower character error rate</li></ul>
+    <p>That October, Cinnamon AI ran a competition. The task was reading handwritten Vietnamese addresses.</p>
+  </section>
 
-                        <a href="https://www.facebook.com/lam.hoangtung.69" class="fa-svg-icon" target="_blank"
-                            aria-label="Facebook">
-                            <span>
-                                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 512">
-                                    <path
-                                        d="M279.14 288l14.22-92.66h-88.91v-60.13c0-25.35 12.42-50.06 52.24-50.06h40.42V6.26S260.43 0 225.36 0c-73.22 0-121.08 44.38-121.08 124.72v70.62H22.89V288h81.39v224h100.17V288z" />
-                                </svg>
-                            </span>
-                        </a>
-                    </div>
-                </div>
-            </div>
-        </div>
+  <section data-stop="cinnamon">
+    <header><span class="plate" data-logo="cinnamon"></span><div><h2>Cinnamon AI Labs</h2><p class="role">AI Researcher</p><p class="when">December 2018 to February 2020</p></div></header>
+    <p>I came top 3 in their AI Marathon, with 84% character accuracy. By December I worked there, teaching machines to read Japanese paperwork.</p>
+    <ul class="nums three"><li><b>98%</b> Japanese and English OCR</li><li><b>99%</b> on a good day, reading fields for Flax Scanner</li><li><b>7%</b> lower error rate from CycleGAN handwriting</li></ul>
+  </section>
+
+  <section data-stop="doodles">
+    <header><span class="plate" data-logo="doodles"></span><div><h2>Doodles and whales</h2><p class="role">Kaggle, 2018 to 2019</p></div></header>
+    <canvas id="pad" width="640" height="360" aria-label="Drawing pad"></canvas>
+    <p id="guess" role="status"><b>Draw something.</b> I know twenty things.</p>
+    <div class="padrow"><button id="forme" type="button"><span data-i="pen" class="ic"></span><span>Draw one for me</span></button><button id="wipe" type="button"><span data-i="wipe" class="ic"></span><span>Wipe</span></button></div>
+    <p>I sorted strangers' drawings for Google's Quick, Draw! and told humpback whales apart by their tails.</p>
+  </section>
+
+  <section data-stop="fpt">
+    <header><span class="plate" data-logo="fpt"></span><div><h2>FPT Driverless Car Challenge</h2><p class="role">Team 705, notTrashCar</p><p class="when">December 2018 to April 2019</p></div></header>
+    <p>We programmed a race truck to drive itself, first in a simulator. In the Hanoi elimination round we beat 15 teams.</p>
+    <ul class="nums"><li><b>8.8</b> our score</li><li><b>8.9</b> the winners, I'm over it</li></ul>
+    <p>The one you're following is copied from our photos, loose wires and all. The striped helicopter was a silly thing I added for a practice run. If you can't see it, it fell off.</p>
+  </section>
+
+  <section data-stop="techainer">
+    <header><span class="plate" data-logo="techainer"></span><div><h2>Techainer</h2><p class="role">Co-founder and CAIO</p><p class="when">June 2019 to April 2022</p></div></header>
+    <p>I built an OCR that reads Vietnamese ID cards, banking and legal documents. Vietnamese stacks accents on accents, so every speck of dust matters.</p>
+    <ul class="nums three"><li><b>98%</b> accuracy, on a private dataset</li><li><b>~1000</b> FPS face tracking in NodeJS</li><li><b>6</b> people on the AI team</li></ul>
+    <p>Two of my co-founders came from Cinnamon too. I also mentored three interns.</p>
+  </section>
+
+  <section data-stop="faster">
+    <header><span class="plate" data-logo="faster"></span><div><h2>Making it fast</h2><p class="role">Pull the lever. It also edits my writing.</p></div></header>
+    <div id="lever" role="radiogroup" aria-label="Optimization level"><button type="button" role="radio">-O0</button><button type="button" role="radio">-O1</button><button type="button" role="radio">-O2</button><button type="button" role="radio">-O3</button><button type="button" role="radio">-Ofast</button></div>
+    <p id="log" role="status">Pull the lever to optimize the truck.</p>
+    <p id="bio">I <s data-l="1">was personally responsible for having successfully researched, designed, implemented and </s><s data-l="4">made </s><s data-l="2">our production-level </s><s data-l="4">face detection </s><s data-l="1">module at Techainer </s>run<s data-l="4"> at 319 FPS</s><s data-l="3"> in NodeJS</s><s data-l="4">, almost 4x faster</s><s data-l="3"> than the original, at 94.04% AP on WiderFace Medium</s>.</p>
+  </section>
+
+  <section data-stop="hackathons">
+    <header><span class="plate" data-logo="horus"></span><div><h2>HORUS and the hackathons</h2><p class="role">Second place, twice</p></div></header>
+    <p><b>AWS Hackdays Online Vietnam, July 2020.</b> First runner-up with HORUS, an airport screener that used face recognition and OCR to automate part of the screening.</p>
+    <p><b>Bedrock Hackathon, August 2019.</b> The event was called "OMG it's OCR!", so I went. First runner-up with a tool that fills in financial aid PDFs for you.</p>
+  </section>
+
+  <section data-stop="opensource">
+    <header><span class="plate" data-logo="opensource"></span><div><h2>Open source</h2><p class="role">Some mine, some much bigger</p></div></header>
+    <h3>Merged into other people's projects</h3>
+    <ul class="repos">
+      <li><a href="https://github.com/pytorch/TensorRT/pull/521">TensorRT</a> When it couldn't convert a model, it only named the operators. I made it show the lines of PyTorch code they came from.</li>
+      <li><a href="https://github.com/PaddlePaddle/PaddleOCR/pull/2014">PaddleOCR</a> Thin text shapes got broken training labels. I fixed how they're made.</li>
+      <li><a href="https://github.com/kornia/kornia/pull/1564">kornia</a> Lines were drawn wrong past pixel 255. Now they aren't.</li>
+      <li>Smaller ones in <a href="https://github.com/gradio-app/gradio/pull/2176">gradio</a>, <a href="https://github.com/OpenNMT/OpenNMT-py/pull/1841">OpenNMT</a> and <a href="https://github.com/argoproj-labs/hera/pull/252">hera</a>.</li>
+    </ul>
+    <h3>My own, and Techainer's</h3>
+    <ul class="repos">
+      <li><a href="https://github.com/lamhoangtung/colab_ssh">colab_ssh</a> <span><span data-i="star"></span>67</span> SSH into a Colab notebook. The tunnel is named after it.</li>
+      <li><a href="https://github.com/lamhoangtung/remokaggle">remokaggle</a> <span><span data-i="star"></span>50</span> The same trick for Kaggle. Kaggle blocked it.</li>
+      <li><a href="https://github.com/Techainer/mlchain-python">mlchain-python</a> <span><span data-i="star"></span>65</span> Deploys AI models. I maintain it.</li>
+      <li><a href="https://github.com/Techainer/torch-js">torch-js</a> <span><span data-i="star"></span>18</span> and <a href="https://github.com/Techainer/sort-node">sort-node</a> <span><span data-i="star"></span>12</span> PyTorch and face tracking in NodeJS.</li>
+    </ul>
+    <p>And <a href="https://github.com/pytorch/pytorch/commit/cac16e2ee293964033dffa6616f78b68603cd565">one commit in PyTorch</a>. It changes one letter in the docs and took five months to land.</p>
+    <p class="diff"><code><del>- conda install ccache -<b>f</b> conda-forge</del></code><code><ins>+ conda install ccache -<b>c</b> conda-forge</ins></code></p>
+  </section>
+
+  <section data-stop="worldquant">
+    <header><span class="plate dark" data-logo="worldquant"></span><div><h2>WorldQuant</h2><p class="role">Senior Machine Learning Engineer</p><p class="when">September 2022 to now, Hanoi</p></div></header>
+    <p>That's all I'll say about the job.</p>
+    <p>The talk is public, though. In December 2026 I spoke to a group of students visiting the Hanoi office. I made up the building, the lit room included.</p>
+    <p>You're welcome to drive around it.</p>
+  </section>
+
+  <section data-stop="contact">
+    <header><span class="plate" data-logo="contact"></span><div><h2>Say hello</h2><p class="role">Email is best</p></div></header>
+    <p class="mail"><a href="mailto:lamhoangtung.vz@gmail.com"><span data-i="mail"></span>lamhoangtung.vz@gmail.com</a></p>
+    <ul class="links">
+      <li><a href="https://github.com/lamhoangtung"><span data-i="github"></span>GitHub</a></li>
+      <li><a href="https://www.linkedin.com/in/lamhoangtung/"><span data-i="linkedin"></span>LinkedIn</a></li>
+      <li><a href="https://www.facebook.com/lam.hoangtung.69"><span data-i="facebook"></span>Facebook</a></li>
+      <li><a href="lam_resume.pdf?v=330f85f3"><span data-i="down"></span>Resume</a></li>
+    </ul>
+    <p class="skytalk">The stars over there are 1,155 GitHub repos I've starred since 2017, placed by date.</p>
+    <button id="lookup" type="button"><span data-i="star" class="ic"></span><span>Look up at 1,155 stars</span></button>
+  </section>
+  <button id="more" type="button" hidden></button>
+</div></div>
+
+<article id="resume">
+  <div class="card">
+    <img src="lam.jpg?v=fd117ee8" width="168" height="168" alt="Lâm, squinting in the sun">
+    <div>
+      <h1>Hoàng Tùng Lâm</h1>
+      <p class="lead">Senior Machine Learning Engineer at WorldQuant, in Hanoi. I also go by Linus. Before that I spent years on computer vision and on making slow things fast.</p>
+      <ul class="acts">
+        <li><a class="main" href="mailto:lamhoangtung.vz@gmail.com"><span data-i="mail"></span>lamhoangtung.vz@gmail.com</a></li>
+        <li><a href="lam_resume.pdf?v=330f85f3"><span data-i="down"></span>PDF</a></li>
+        <li><a href="https://github.com/lamhoangtung"><span data-i="github"></span>GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/lamhoangtung/"><span data-i="linkedin"></span>LinkedIn</a></li>
+        <li><a href="https://www.facebook.com/lam.hoangtung.69"><span data-i="facebook"></span>Facebook</a></li>
+      </ul>
     </div>
-</body>
+  </div>
+  <div class="cols">
+    <section class="road" aria-label="Work and study">
+      <h2>The road so far</h2>
+      <ol>
+        <li><span class="plate dark" data-logo="worldquant"></span><div><h3>WorldQuant</h3><p class="role">Senior Machine Learning Engineer</p><p class="when"><span data-i="cal"></span>September 2022 to now</p>
+          <p>That's the whole entry. In December 2026 I also spoke to a group of students visiting the Hanoi office.</p></div></li>
+        <li><span class="plate" data-logo="techainer"></span><div><h3>Techainer</h3><p class="role">Co-founder and CAIO</p><p class="when"><span data-i="cal"></span>June 2019 to April 2022</p>
+          <p>Built Vietnamese OCR for ID cards, banking and legal documents, and face detection and tracking that run in NodeJS. AI team of six, three interns mentored.</p>
+          <ul class="nums three"><li><b>98%</b> OCR accuracy across the system, on a private dataset</li><li><b>319</b> FPS face detection, almost 4x the original</li><li><b>~1000</b> FPS face tracking</li></ul></div></li>
+        <li><span class="plate" data-logo="cinnamon"></span><div><h3>Cinnamon AI Labs</h3><p class="role">AI Researcher</p><p class="when"><span data-i="cal"></span>December 2018 to February 2020</p>
+          <p>Taught machines to read Japanese and English paperwork: layout, text, then the fields that matter.</p>
+          <ul class="nums three"><li><b>98%</b> layout analysis and OCR</li><li><b>99%</b> on a good day, field extraction for Flax Scanner</li><li><b>7%</b> lower error rate from CycleGAN handwriting</li></ul></div></li>
+        <li><span class="plate" data-logo="zinza"></span><div><h3>Zinza Technology</h3><p class="role">AI Engineer Intern</p><p class="when"><span data-i="cal"></span>July to December 2018</p>
+          <p>Read handwritten Vietnamese addresses, and faked the ones we didn't have.</p>
+          <ul class="nums"><li><b>60M</b> synthetic images, at most</li><li><b>20%</b> lower character error rate</li></ul></div></li>
+        <li><span class="plate" data-logo="haui"></span><div><h3>Hanoi University of Industry</h3><p class="role">BSc Computer Science</p><p class="when"><span data-i="cap"></span>2017 to 2021</p></div></li>
+      </ol>
+    </section>
+    <div class="side">
+      <section><h2>Open source</h2>
+        <ul class="gits">
+          <li><a href="https://github.com/lamhoangtung/colab_ssh">colab_ssh</a><span class="st"><span data-i="star"></span>67</span><p>SSH into a running Google Colab notebook.</p></li>
+          <li><a href="https://github.com/Techainer/mlchain-python">mlchain-python</a><span class="st"><span data-i="star"></span>65</span><p>Deploys AI models. I maintain it.</p></li>
+          <li><a href="https://github.com/lamhoangtung/remokaggle">remokaggle</a><span class="st"><span data-i="star"></span>50</span><p>The same for Kaggle, until Kaggle blocked it.</p></li>
+          <li><a href="https://github.com/Techainer/torch-js">torch-js</a><span class="st"><span data-i="star"></span>18</span><p>TorchScript in NodeJS.</p></li>
+          <li><a href="https://github.com/Techainer/sort-node">sort-node</a><span class="st"><span data-i="star"></span>12</span><p>SORT tracking in NodeJS.</p></li>
+        </ul>
+        <p class="prs"><span data-i="pr"></span><span><b>78 merged pull requests</b>. In <a href="https://github.com/pytorch/TensorRT/pull/521">TensorRT</a>, I made errors point to the PyTorch code behind them. In <a href="https://github.com/PaddlePaddle/PaddleOCR/pull/2014">PaddleOCR</a> and <a href="https://github.com/kornia/kornia/pull/1564">kornia</a>, bug fixes. Smaller ones in gradio, OpenNMT and hera.</span></p>
+        <p class="prs"><span data-logo="pytorch"></span><span><a href="https://github.com/pytorch/pytorch/commit/cac16e2ee293964033dffa6616f78b68603cd565">One commit in PyTorch</a>. It fixes one letter in the docs.</span></p>
+      </section>
+      <section><h2>Competitions</h2>
+        <ul class="cups">
+          <li><b class="pos">2nd</b><div><h3>AWS Hackdays Online Vietnam</h3><p>July 2020. HORUS, an airport screener with face recognition and OCR.</p></div></li>
+          <li><b class="pos">2nd</b><div><h3>Bedrock Hackathon</h3><p>August 2019. A tool that fills in financial aid PDFs.</p></div></li>
+          <li><b class="pos">Top 2</b><div><h3>FPT Driverless Car Challenge</h3><p>2018 to 2019, Hanoi elimination round. We scored 8.8, the winners 8.9.</p></div></li>
+          <li><b class="pos">Top 3</b><div><h3>Cinnamon AI Marathon</h3><p>2018. Handwritten Vietnamese addresses, 84% character accuracy.</p></div></li>
+        </ul>
+        <p>Kaggle, too: <a href="https://github.com/lamhoangtung/densenet121-quickdraw-doodle-recognition-challenge">Quick, Draw!</a> and <a href="https://github.com/lamhoangtung/humpback-whale">Humpback Whale Identification</a>.</p>
+      </section>
+      <section><h2>Tools I've used</h2>
+        <ul class="chips"><li>Python</li><li>C++</li><li>PyTorch</li><li>TensorFlow</li><li>TensorRT</li><li>TorchScript</li><li>Docker</li><li>Kubernetes</li><li>AWS</li><li>GCP</li><li>Linux</li></ul>
+        <p>I speak Vietnamese and English.</p>
+      </section>
+    </div>
+  </div>
+</article>
+</main>
 
+<div id="names" aria-hidden="true"></div>
+<a id="tip" target="_blank" rel="noopener" hidden><b></b><span></span></a>
+<div id="drive" hidden>
+  <p id="hint"></p>
+  <div class="go">
+    <button id="back" type="button" aria-label="Back up to the previous stop"><span data-i="reverse" class="ic"></span><span>Reverse</span></button>
+    <button id="next" type="button"></button>
+  </div>
+</div>
+<div id="skybar" role="group" aria-label="The sky" inert>
+  <p>Every star is a GitHub repo I starred. Drag to turn the years, tap one to see what it was.</p>
+  <div class="years"><button id="older" type="button" aria-label="The year before"><span data-i="left" class="ic"></span></button><p aria-live="polite"><b id="year">2019</b><span id="count"></span></p><button id="newer" type="button" aria-label="The year after"><span data-i="right" class="ic"></span></button></div>
+  <button id="ground" type="button"><span data-i="drive" class="ic"></span><span>Back to the street</span></button>
+</div>
+<nav id="rail" aria-label="Stops along the road" hidden></nav>
+<div id="pins" role="group" aria-label="The whole map">
+  <div id="mapbar"><p>The whole map. Pick a stop.<small id="tally"></small></p><div><button id="again" type="button"><span data-i="again" class="ic"></span><span><i class="wide2">Once more from</i><i class="slim2">From</i> the top</span></button><button id="shut" type="button"><span data-i="drive" class="ic"></span><span>Back to the truck</span></button></div></div>
+</div>
+
+<script src="logos.js?v=ff8c0e00"></script>
+<script>document.querySelector('[data-truck]').innerHTML=MARKS.truck</script>
+<script src="three.min.js?v=170c6789"></script>
+<script src="doodles.js?v=437338ec"></script>
+<script src="kit.js?v=f6d7a10b"></script>
+<script src="fx.js?v=863ea599"></script>
+<script src="traffic.js?v=10d601da"></script>
+<script src="world.js?v=e75c2e4f"></script>
+<script src="play.js?v=ceb070c0"></script>
+<script src="sound.js?v=08dff369"></script>
+<script src="drive.js?v=8ec4dcd0"></script>
+</body>
 </html>
