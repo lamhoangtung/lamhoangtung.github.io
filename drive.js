@@ -74,7 +74,7 @@ const moreB = $('#more'); function more() {
   const px = cut ? Math.round(cut) + 'px' : ''; if (e.style.maxHeight !== px) e.style.maxHeight = px; e.classList.toggle('cut', !!cut && !max); moreB.hidden = !cut; if (cut) face(moreB, max ? 'more' : 'less', max ? 'Less' : 'More'); if (!max && cut) e.scrollTop = 0;
   e.classList.toggle('more', !(cut && !max) && e.scrollHeight - e.clientHeight - e.scrollTop > 6); } // fades the cut edge while there is text below
 els.stops.addEventListener('scroll', more, true);
-function park(i) { root.classList.remove('first'); S.parked = true; S.mode = 'auto'; S.goal = i; S.v = 0; show(i); later(labels); sfx('arrive'); if (!soon) { soon = true; setTimeout(play.early, 1200); } if (!mapReady) setTimeout(mapEarly, 3200); }
+function park(i) { root.classList.remove('first'); S.parked = true; S.mode = 'auto'; S.goal = i; S.v = 0; show(i); later(labels); sfx('arrive'); if (!soon) { soon = true; setTimeout(play.early, 1200); } if (!mapReady) setTimeout(mapEarly, 500); }
 function go(i) { play.leave(); i = clamp(i, 0, LAST()); S.goal = i; S.parked = false; root.classList.remove('first'); S.mode = W3.stops[i].s < S.s - 1 ? 'reverse' : 'auto'; if (S.mode === 'reverse') say('Reversing. Beep. Beep.'); else sfx('go'); labels(); follow(i); }
 function hop(i) { if (i !== S.cur) play.leave(); // the hand of a bored child picks the car up
   const p = W3.path[Math.round(W3.stops[i].s / W3.STEP)]; let to = Math.atan2(-p.tz, p.tx);
@@ -84,7 +84,7 @@ function place(i) { const p = W3.path[Math.round(W3.stops[i].s / W3.STEP)]; Obje
 
 /* ---------- the whole map ---------- */
 function openMap() {
-  if (mapOn || !ready || S.mode === 'hop') return; play.gaze(false); drop(); if (S.mode === 'manual') { pointer = null; for (const k in keys) keys[k] = 0; release(); } mapOn = true; W3.farMap().visible = true; W3.drawTrail('build'); tally.textContent = odo[0] + odo[1] < 5 ? '' : odo[1] < 5 ? `The yellow line is where the truck went: ${Math.round(odo[0])} m, all of it on its own.` : `The yellow line is where the truck went: ${Math.round(odo[0])} m on its own, ${Math.round(odo[1])} m with you at the wheel.`; root.classList.add('map'); els.stops.inert = els.rail.inert = els.drive.inert = true; els.pins.inert = false; play.hush(); els.bubble.classList.remove('on'); sfx('zoomout'); setTimeout(() => mapOn && els.shut.focus({ preventScroll: true }), reduce ? 60 : 1650); pinLayout();
+  if (mapOn || !ready || S.mode === 'hop') return; play.gaze(false); drop(); if (S.mode === 'manual') { pointer = null; for (const k in keys) keys[k] = 0; release(); } mapOn = true; if (!mapReady) mapReady = far = true; W3.drawTrail('build'); tally.textContent = odo[0] + odo[1] < 5 ? '' : odo[1] < 5 ? `The yellow line is where the truck went: ${Math.round(odo[0])} m, all of it on its own.` : `The yellow line is where the truck went: ${Math.round(odo[0])} m on its own, ${Math.round(odo[1])} m with you at the wheel.`; root.classList.add('map'); els.stops.inert = els.rail.inert = els.drive.inert = true; els.pins.inert = false; play.hush(); els.bubble.classList.remove('on'); sfx('zoomout'); setTimeout(() => mapOn && els.shut.focus({ preventScroll: true }), reduce ? 60 : 1650); pinLayout();
 }
 function closeMap(now) { if (!mapOn) return; mapOn = false; root.classList.remove('map'); els.stops.inert = els.rail.inert = els.drive.inert = false; els.pins.inert = true; if (now) mapK = 0; else sfx('zoomin'); setTimeout(() => !mapOn && running && els.next.focus({ preventScroll: true }), 60); }
 function fromMap(i) { place(i); look.snap = true; closeMap(); }
@@ -101,7 +101,7 @@ function movePins() {
 els.mapb.onclick = () => mapOn ? closeMap() : openMap(); els.shut.onclick = () => closeMap(); els.again.onclick = () => fromMap(0);
 window.__goto = i => { if (typeof i === 'string') i = W3.stops.findIndex(s => s.id === i); place(i); look.snap = true; };
 window.__state = S; window.__w = () => ({ W3, R, cam, look, fx, draw, openMap, closeMap, level: () => level, part: () => part, gpu: () => ({ fixed, perPix, plain, part, roof, held30, late, thrift, route, above, period, every, floor, flops }), dpr: () => dpr });
-window.__still = (i, secs = 0, k = null) => { let mx = 0; running = false; intro = 0; html.classList.remove('boot'); if (i != null && i >= 0) window.__goto(i); if (k != null) { if (k > 0) openMap(); else closeMap(true); mapK = k; } for (let q = 0; q < secs * 60; q++) { mx = Math.max(mx, Math.abs(S.off)); t += 1 / 60; W3.train.car = S.x; W3.tick(t, 1 / 60, S.x, S); if (!mapOn) step(1 / 60); camera(1 / 60); play.tick(1 / 60, t); } W3.tick(t, .016, S.x, S); sense(); camera(k != null ? 0 : .016); pose(.016); play.tick(.016, t); railTruck(); movePins(); draw(); if (vision) overlay(); return { mode: S.mode, s: +S.s.toFixed(1), off: +S.off.toFixed(2), maxOff: +mx.toFixed(2), cur: S.cur, parked: S.parked, ...(fx ? fx.info : { calls: R.info.render.calls, tris: R.info.render.triangles }) }; };
+window.__still = (i, secs = 0, k = null) => { let mx = 0; running = false; intro = 0; html.classList.remove('boot'); if (i != null && i >= 0) window.__goto(i); if (k != null) { if (k > 0) { openMap(); W3.farMap(); } else closeMap(true); mapK = k; } for (let q = 0; q < secs * 60; q++) { mx = Math.max(mx, Math.abs(S.off)); t += 1 / 60; W3.train.car = S.x; W3.tick(t, 1 / 60, S.x, S); if (!mapOn) step(1 / 60); camera(1 / 60); play.tick(1 / 60, t); } W3.tick(t, .016, S.x, S); sense(); camera(k != null ? 0 : .016); pose(.016); play.tick(.016, t); railTruck(); movePins(); cover(); while (dawn(1)) draw(); if (mapK > .2) { dawn(1); camera(0); } draw(); if (vision) overlay(); return { mode: S.mode, s: +S.s.toFixed(1), off: +S.off.toFixed(2), maxOff: +mx.toFixed(2), cur: S.cur, parked: S.parked, ...(fx ? fx.info : { calls: R.info.render.calls, tris: R.info.render.triangles }) }; };
 
 /* ---------- controls ---------- */
 els.next.onclick = () => {
@@ -253,6 +253,7 @@ function step(dt) {
     const n = W3.stops.reduce((a, s, i) => Math.abs(s.s - S.s) < Math.abs(W3.stops[a].s - S.s) ? i : a, 0); if (n !== S.cur) show(n); labels();
   } else if (!S.parked) {
     const d = nearest(S.lost > 0 || Math.abs(S.off) > 4), rem = W3.stops[S.goal].s - S.s, ok = autosteer(dt), gap = W3.train.sAt - 7.3 - S.s, stop = W3.train.soon && gap > -.7 && gap < 14, want = Math.min(ok ? 10 + boost * 15 : 5, Math.sqrt(Math.max(0, 2 * 7 * rem)) + .25, Math.max(0, rem) * 3 + .15, stop ? Math.sqrt(Math.max(0, 14 * gap)) : 99);
+    if (window.NOEL?.on && bubbleT <= 0) { const q = W3.stops[1].s; if (!S.snowed && S.s > q + 9 && S.s < W3.stops[4].s) { S.snowed = true; say('Snow, in Hanoi. Confidence 0.02.', 3.6); } else if (!S.santa && S.v > 4 && W3.traffic.some(b => b.d.label[0] === 's' && b.d.label[1] === 'a' && Math.hypot(b.x - S.x, b.z - S.z) < 11)) { S.santa = true; say('Santa took the motorbike. Smart.', 3.2); } }
     if (W3.ev.rain > .3 && !S.rained) { S.rained = true; say('Rain. Good thing the computer is in a box.', 3.4); } if (stop && !S.waited) { S.waited = true; say('Train. After you.', 2.6); } if (!W3.train.soon) S.waited = false;
     boost *= Math.exp(-dt * 1.2); const dv = clamp(want - S.v, -16 * dt, 9 * dt); S.v += dv; S.th = clamp(dv / dt / 9, 0, 1) * .6 + .3 * Math.min(1, S.v / 10);
     if (S.lost > 5) { say("I'll just carry it.", 2.4); hop(S.goal); return; }
@@ -433,20 +434,20 @@ function camera(dt) {
   if (intro > 0) { hurry = lerp(hurry, S.parked || root.classList.contains('first') ? 1 : 2.6, 1 - Math.exp(-dt * 4)); intro -= dt * hurry; const e = ease(1 - intro / 3.4), c = [S.x + .4, S.z - .4, portrait ? 34 : 23, portrait ? 0 : -.17 * vw, portrait ? .19 * vh : .01 * vh]; aim(lerp(c[0], look.x, e), lerp(c[1], look.z, e), lerp(c[2], look.d, e), lerp(PITCH, lerp(tilt, LOW, sky), e), YAW + sway * e); cam.setViewOffset(vw, vh, lerp(c[3], look.ox, e), lerp(c[4], look.oy, e), vw, vh); }
   else { aim(look.x, look.z, look.d, lerp(tilt, LOW, sky), YAW + sway); cam.setViewOffset(vw, vh, look.ox, look.oy, vw, vh); }
   { const [a, b] = W3.tunnel, L = W3.U.uTunL.value, u = S.s - a - 1, inside = Math.abs(S.off) < 6 && !(S.y > .5) && !mapOn ? smooth(-5, 3.5, u) * (1 - smooth(L - 2, L + 5, u)) : 0; tunK += (inside - tunK) * (1 - Math.exp(-dt * 14)); if (tunK < .001) tunK = 0; /* how far it is open depends on where the truck is, so it opens and closes as evenly as the truck moves */ const h = tunK * 6.4, mid = u + 1.2, lo = clamp(mid - h, 1.6, L - 2.8), hi = clamp(mid + h, 1.6, L - 2.8); W3.U.uCut.value.set((lo + hi) / 2, (hi - lo) / 2); }
-  daylight(S.x); let fogN = look.d + 12, fogF = look.d + 90 + sky * 34, rad = 1.5; const T = W3.sun.target.position, P = W3.sun.position;
-  W3.drawTrail(mapOn && mapK > .75 ? ease((mapK - .75) * 4) * 1 : mapK > .75 ? 1 : 0); if (mapK > 0) { const [d] = mapView(mapK); near = cam.near; farZ = cam.far; { const A = ease(mapK); fogN = d * lerp(fogN / look.d, 1.12, A); fogF = d * lerp(fogF / look.d, 1.75, A); } /* the haze climbs along with the camera, so the town never disappears in it */ rad = Math.max(1.5, d * .0032); W3.scene.background.lerp(MAPSKY ||= new THREE.Color('#b9b3d6'), ease(mapK * 1.6)); W3.scene.fog.color.copy(W3.scene.background); W3.hemi.intensity = lerp(W3.hemi.intensity, 1.95, mapK); W3.hemi.color.lerp(MAPLIGHT ||= new THREE.Color('#e8eefa'), mapK); W3.sun.color.lerp(MAPSUN ||= new THREE.Color('#fff0d4'), mapK); W3.sun.intensity = lerp(W3.sun.intensity, 2.5, mapK); }
-  if (cam.near !== near || cam.far !== farZ) { cam.near = near; cam.far = farZ; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); look.rad = rad;
+  let seen = false; daylight(S.x); let fogN = look.d + 12, fogF = look.d + 90 + sky * 34, rad = 1.5; const T = W3.sun.target.position, P = W3.sun.position;
+  W3.drawTrail(mapOn && mapK > .75 ? ease((mapK - .75) * 4) * 1 : mapK > .75 ? 1 : 0); if (mapK > 0) { const [d] = mapView(mapK); near = cam.near; farZ = cam.far; { const A = ease(mapK); fogN = d * lerp(fogN / look.d, 1.12, A); fogF = d * lerp(fogF / look.d, 1.75, A); } /* the haze climbs along with the camera, so the town never disappears in it */ rad = Math.max(1.5, d * .0032); seen = true; W3.scene.background.lerp(MAPSKY ||= new THREE.Color('#b9b3d6'), ease(mapK * 1.6)); W3.scene.fog.color.copy(W3.scene.background); W3.hemi.intensity = lerp(W3.hemi.intensity, 1.95, mapK); W3.hemi.color.lerp(MAPLIGHT ||= new THREE.Color('#e8eefa'), mapK); W3.sun.color.lerp(MAPSUN ||= new THREE.Color('#fff0d4'), mapK); W3.sun.intensity = lerp(W3.sun.intensity, 2.5, mapK); }
+  if (cam.near !== near || cam.far !== farZ) { cam.near = near; cam.far = farZ; } cam.updateProjectionMatrix(); cam.updateMatrixWorld(); look.rad = rad; if (seen) W3.farSeen(cam, fogF);
   W3.scene.fog.near = fogN; W3.scene.fog.far = fogF;
-  W3.U.uSh.value = mapK > 0 ? mapK < .2 ? 1 - smooth(.08, .19, mapK) : smooth(.21, .4, mapK) : 1; // near shadows fade out, the shadows of the whole town fade in
-  if (mapK > .2) { sunBox(BIG); T.set(235, 0, -10); P.set(235 + 210, 330, -10 + 170); R.shadowMap.autoUpdate = false; if (shadowN < 1 || shadowN < 2 && mapK === 1) { shadowN++; R.shadowMap.needsUpdate = true; } }
-  else { sunBox(false); steady(T, P, look.x + 4, look.z - 8); shadowN = 0; R.shadowMap.autoUpdate = level < 4 && !(thrift && frame & 1); if (level > 3 && frame % 6 === 0) R.shadowMap.needsUpdate = true; }
+  W3.U.uSh.value = mapK > 0 ? mapK < .2 ? 1 - smooth(.08, .19, mapK) : smooth(.21, .4, mapK) * bigK : 1; // near shadows fade out, the shadows of the whole town fade in
+  if (mapK > .2) { sunBox(BIG); T.set(235, 0, -10); P.set(235 + 210, 330, -10 + 170); R.shadowMap.autoUpdate = false; }
+  else { sunBox(false); steady(T, P, look.x + 4, look.z - 8); if (shadowN) { W3.sunrise.stop(); shadowN = bigK = 0; } R.shadowMap.autoUpdate = level < 4 && !((thrift || mapK > 0) && frame & 1); if (level > 3 && frame % 6 === 0) R.shadowMap.needsUpdate = true; }
 }
 // the shadow map moves in whole texels, seen from the sun, so edges don't crawl while the truck drives
 function steady(T, P, x, z) {
   const l = Math.hypot(58, sunY, 46), fx = -58 / l, fy = -sunY / l, fz = -46 / l, h = Math.hypot(fx, fz), rx = -fz / h, rz = fx / h, ux = -rz * fy, uy = rz * fx - rx * fz, uz = rx * fy, tw = (sunCam.right - sunCam.left) / 2048, th = (sunCam.top - sunCam.bottom) / 2048;
   const a = x * rx + z * rz, b = x * ux + z * uz, da = Math.round(a / tw) * tw - a, db = Math.round(b / th) * th - b; T.set(x + rx * da + ux * db, uy * db, z + rz * da + uz * db); P.set(T.x + 58, T.y + sunY, T.z + 46);
 }
-const BIG = [-420, 420, 250, -210, 40, 900]; let shadowN = 0, MAPSKY, MAPLIGHT, MAPSUN;
+const BIG = [-420, 420, 250, -210, 40, 900]; let shadowN = 0, bigK = 0, MAPSKY, MAPLIGHT, MAPSUN;
 let M4, Qd, Vd, Cd, on, offc;
 function pose(dt) {
   const c = W3.car; S.land = Math.max(0, (S.land || 0) - dt); const sq = S.land ? Math.sin(S.land * 14) * S.land * .5 : 0, idle = S.mode === 'hop' ? 0 : Math.sin(t * 31) * .004;
@@ -454,6 +455,18 @@ function pose(dt) {
   for (let i = 0; i < 4; i++) { const w = W3.wheels[i]; w.w.rotation.z -= (S.v + (W3.spin || 0)) * dt / .52; if (i < 2) w.h.rotation.y = -S.st; }
   M4 ||= new THREE.Matrix4(); Qd ||= new THREE.Quaternion(); Vd ||= new THREE.Vector3(); Cd ||= new THREE.Vector3(); on ||= new THREE.Color('#ffd21f'); offc ||= new THREE.Color('#8f7fa6');
   W3.dots.visible = S.mode !== 'hop' && mapK < .3; readings.forEach((r, i) => { const k = .7 + r.w * .9; M4.compose(Vd.set(r.x, .12, r.z), Qd, Cd.set(k, k, k)); W3.dots.setMatrixAt(i, M4); W3.dots.setColorAt(i, r.w > .05 ? on : offc); }); W3.dots.instanceMatrix.needsUpdate = true; if (W3.dots.instanceColor) W3.dots.instanceColor.needsUpdate = true;
+}
+// the town's shadows for the map, one share a frame; then they fade in. True while there is more to draw
+function dawn(dt) {
+  if (mapK <= .2) return false; if (shadowN < 0) { bigK = Math.min(1, bigK + dt * 2.5); return false; }
+  if (!shadowN) { bigK = 0; W3.sunrise.start(); } if (!W3.sunrise.next()) { shadowN = -1; return false; }
+  R.shadowMap.needsUpdate = true; if (shadowN++) { const c = R.clear; R.clear = () => { R.clear = c; }; } return true; // three wipes the shadow map before each drawing: only the first share wants that
+}
+// nothing behind the panel can be seen, so nothing there is worked out: a plate right in front of the lens covers it before the town is drawn
+let plate = null, plateT = 0; function cover() {
+  if (!plate) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0], 3)); plate = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { b: { value: new THREE.Vector4() } }, vertexShader: 'uniform vec4 b;void main(){gl_Position=vec4(mix(b.xy,b.zw,position.xy),-1.,1.);}', fragmentShader: 'void main(){gl_FragColor=vec4(.05,.07,.2,1.);}', side: THREE.DoubleSide })); plate.frustumCulled = false; plate.renderOrder = -99; W3.scene.add(plate); }
+  const n = performance.now(), e = els.stops; plate.visible = false; if (sliding || mapK > 0 || mapOn || play.gazing || play.up > 0 || intro > 0 || root.classList.contains('moving') || html.classList.contains('boot')) { plateT = n; return; } if (n - plateT < 600) return; // it takes a moment to arrive
+  const x = e.offsetLeft + 9, y = e.offsetTop + 9, w = e.offsetWidth - 18, h = e.offsetHeight - 18; if (w < 40 || h < 40) return; plate.material.uniforms.b.value.set(x / vw * 2 - 1, 1 - (y + h) / vh * 2, (x + w) / vw * 2 - 1, 1 - y / vh * 2); plate.visible = true;
 }
 const draw = () => { if (window.__nodraw) return; if (fx) fx.render(W3.scene, cam, lerp(nightN, .55, mapK), look.rad); else R.render(W3.scene, cam); };
 let PV;
@@ -470,7 +483,7 @@ function overlay() {
     if (x1 < 0 || x0 > vw || y1 < 0 || y0 > vh) return; boxes.push({ label, kind, x0, y0, x1, y1 });
   };
   W3.det.forEach(d => push(d.label, d.box, d.kind));
-  const inT = S.s > W3.tunnel[0] + 1 && S.s < W3.tunnel[1] - 1; const cb = { min: { x: S.x - 1.9, y: (S.y || 0), z: S.z - 1.1 }, max: { x: S.x + 1.9, y: (S.y || 0) + 3.2, z: S.z + 1.1 } }; push(S.mode === 'hop' ? 'car (me), airborne' : inT ? HID : 'not a trash car, 0.99', cb, 1);
+  const inT = S.s > W3.tunnel[0] + 1 && S.s < W3.tunnel[1] - 1; const cb = { min: { x: S.x - 1.9, y: (S.y || 0), z: S.z - 1.1 }, max: { x: S.x + 1.9, y: (S.y || 0) + 3.2, z: S.z + 1.1 } }; push(S.mode === 'hop' ? 'car (me), airborne' : inT ? HID : window.NOEL?.on ? 'reindeer, 0.51' : 'not a trash car, 0.99', cb, 1);
   boxes.sort((a, b) => b.kind - a.kind || (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0)); const used = [{ x0: 0, y0: 0, x1: vw, y1: top }]; if (panel) used.push({ x0: r.left - 4, y0: r.top - 4, x1: r.right + 4, y1: r.bottom + 4 }); { const q = els.drive.getBoundingClientRect(); used.push({ x0: q.left, y0: q.top, x1: q.right, y1: vh }, { x0: 0, y0: vh - 92, x1: vw, y1: vh }); }
   used.push(...boxes.filter(b => /car \(me|trash car/.test(b.label))); // nothing is written across the car
   const tiny = Math.min(vw, vh) < 560; c.font = `600 ${tiny ? 12 : 15}px "Be Vietnam Pro",sans-serif`; c.textBaseline = 'middle'; const lh = tiny ? 18 : 24, max = tiny ? 7 : 26; let n = 0; const tags = [];
@@ -485,7 +498,7 @@ function overlay() {
 }
 // everything is drawn once behind the splash screen, a handful of things per frame, so the drive doesn't stop to fetch the next street
 function* warm() {
-  const L = [], D = []; W3.scene.traverse(o => { L.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; if (o.isMesh || o.isLine || o.isPoints || o.isSprite) { D.push(o); o.layers.disableAll(); } });
+  cover();   const L = [], D = []; W3.scene.traverse(o => { L.push([o, o.frustumCulled, o.visible]); o.frustumCulled = false; o.visible = true; if (o.isMesh || o.isLine || o.isPoints || o.isSprite) { D.push(o); o.layers.disableAll(); } });
   const n = Math.ceil(D.length / 9); for (let i = 0; i < D.length; i += n) { const now = D.slice(i, i + n); for (const o of now) o.layers.enable(0); draw(); for (const o of now) o.layers.disableAll(); yield (i + n) / D.length * .9; }
   for (const o of D) o.layers.enable(0); W3.mapMode(.5); for (const [o] of L) o.visible = true; draw(); W3.mapMode(0); for (const [o, c, v] of L) { o.frustumCulled = c; o.visible = v; }
 }
@@ -503,12 +516,12 @@ function loop(now) {
     if (frame < 10) { if (frame > 1) trial.push(gap); return; } if (frame === 10 && !doing && last3.length === 3) { tempo(middle(trial)); trial.length = 0; sm = target() / 1000; } // first an empty moment, to hear how fast this screen ticks
     if (!sized) resize(); if (last3.length) { if (!doing && last3.length === 3) { W3.tick(t, .001, S.x, S); camera(.001); pose(.001); } chores(); frame = 10; return; } W3.tick(t, .001, S.x, S); camera(.001); pose(.001); draw(); if (!settle(gap)) return; lifted = true; boot(1); owe = 0; html.classList.add('up'); window.SND?.begin(true); setTimeout(() => html.classList.remove('boot', 'up'), 380); return;
   }
-  measure(gap); if (!sized) resize(); if (intro <= 0 && !mapMoving()) { const k = S.parked ? 1 : .5; if (far) build(k); else if (play.chore(Math.min(1.8, period * .2) * k)) window.SND?.warm(Math.min(1.5, period * .16) * k); }
+  measure(gap); if (!sized) resize(); if (intro <= 0 && (far || !mapMoving())) { const k = mapOn ? 2.5 : S.parked ? 1 : .5; if (far) build(k); /* never all at once, even if someone opens the map before it is finished */ else if (play.chore(Math.min(1.8, period * .2) * k)) window.SND?.warm(Math.min(1.5, period * .16) * k); }
   // browsers report frame times with jitter; moving by the smoothed time keeps motion even, and what is owed is paid back slowly
   if (jobs.length) jobs.shift()();
   sm += (raw - sm) * .12; owe += raw - sm; const dt = clamp(sm + owe * .08, .001, .1); owe -= dt - sm; if (Math.abs(owe) > .2) owe = 0;
   let left = dt; t += dt; W3.tick(t, dt, S.x, S); if (!mapOn) while (left > 1e-4) { const d = Math.min(left, 1 / 60); step(d); left -= d; }
-  W3.train.car = S.x; camera(dt); pose(dt); play.tick(dt, t); railTruck(); movePins(); draw(); if (vision) overlay();
+  W3.train.car = S.x; camera(dt); pose(dt); play.tick(dt, t); railTruck(); movePins(); cover(); dawn(dt); draw(); if (vision) overlay();
   window.SND?.frame({ t, dt, W3, S, map: mapK, night: nightN, sky: look.sky, tunnel: tunK });
   if (bubbleT > 0) { bubbleT -= dt; const p = proj(S.x, 3.5 + (S.y || 0), S.z), e = els.bubble; e.style.transform = `translate(${clamp(p[0] + 8, 8, vw - 238).toFixed(1)}px,${clamp(p[1] - 44, 64, vh - 60).toFixed(1)}px)`; if (bubbleT <= 0) e.classList.remove('on'); }
 }

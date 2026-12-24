@@ -28,8 +28,13 @@ Plain HTML, CSS and JavaScript with [three.js](https://threejs.org). There is no
 | `fx.js` | Shading and glow |
 | `sound.js` | Music and street sounds, made in the browser |
 | `stars.js`, `figures.js` | The night sky |
+| `noel.js` | Christmas |
 
 Pushing to `master` deploys it to GitHub Pages. If you change a file, change its `?v=` tag in `index.html` too (or in `play.js`, for the files loaded later). Otherwise browsers may keep the old one for a few hours.
+
+## Christmas
+
+From 1 December to 6 January, by the visitor's calendar, it snows in Hanoi. The rest of the year `noel.js` does nothing. Add `?noel=1` to the address to see it any time, or `?noel=0` to turn it off.
 
 ## Credits
 
