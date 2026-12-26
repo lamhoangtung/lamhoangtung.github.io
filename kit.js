@@ -169,6 +169,7 @@ outgoingLight=mix(outgoingLight,vec3(.36,.24,.19),rimK);
       const hy = hip + .79; K(T.egg, skin, 0, hy, .015, .29, .335, .3); K(T.nub, skin, 0, hy - .04, .165, .05, .06, .05); for (const e of [-.065, .065]) K(T.nub, '#231a26', e, hy + .02, .15, .034, .045, .03); K(T.box, '#b5604f', 0, hy - .095, .145, .08, .018, .03);
       if (hat !== 'bald') { K(T.hair, hair, 0, hy + .02, -.012, .33, .4, .345); K(T.egg, hair, 0, hy + .02, -.06, .32, .3, .25); if (long) { K(T.egg, hair, 0, hy - .2, -.12, .27, .5, .14); } }
       if (hat === 'non') { K(T.cone, '#f2ddaa', 0, hy + .24, 0, .82, .3, .82); K(T.disc, '#c9ae74', 0, hy + .092, 0, .8, 1, .8); } else if (hat === 'cap') { K(T.hair, o.hatC || C.red, 0, hy + .06, -.01, .35, .36, .36); K(T.box, o.hatC || C.red, 0, hy + .085, .22, .24, .025, .2); } else if (hat === 'hard') { K(T.hair, o.hatC || C.sun, 0, hy + .04, 0, .4, .4, .42); K(T.cyl, o.hatC || C.sun, 0, hy + .05, 0, .46, .03, .48); } else if (hat === 'paper') { K(T.cyl, C.white, 0, hy + .2, 0, .4, .22, .4); K(T.cyl, C.white, 0, hy + .4, 0, .26, .22, .26); } else if (hat === 'peak') { K(T.cyl, '#22304f', 0, hy + .17, 0, .42, .1, .42); K(T.box, '#14121c', 0, hy + .12, .2, .26, .03, .14); }
+      if (hat === 'khan') { const c = o.hatC || C.sun; K(T.cyl, c, 0, hy + .1, 0, .41, .07, .43); K(T.cyl, C.sun, 0, hy + .145, 0, .39, .025, .41); K(T.cyl, c, 0, hy + .185, 0, .37, .06, .39); }
       if (hat === 'santa') { const p = R(0, hy + .07, -.02); window.NOEL.hat(B, T, p[0], p[1], p[2], .84, 1.2); } if (o.beard) { K(T.egg, '#fffaf2', 0, hy - .16, .1, .27, .3, .2); K(T.nub, '#fffaf2', 0, hy - .07, .17, .2, .06, .06); }
       if (o.vest) { K(T.torso, o.vest, 0, hip + .27, 0, .46, .46, .3); K(T.box, '#f7f7dc', 0, hip + .24, 0, .44, .05, .31); } if (o.pack) K(T.nub, o.pack, 0, hip + .32, -.2, .34, .44, .24); if (o.tie) K(T.box, o.tie, 0, hip + .3, .135, .06, .34, .02);
       // arms
@@ -178,5 +179,5 @@ outgoingLight=mix(outgoingLight,vec3(.36,.24,.19),rimK);
   }
   Builder.cull = true;
   SURF.set = (k, v) => { LOWC.delete(k); return Map.prototype.set.call(SURF, k, v); };
-  return { C, T, U, Buf, Builder, SURF, rnd, pick, lit, bare, litCut, flat, folkMat, folkDepth, dress, person, TOPS };
+  return { C, T, U, Buf, Builder, SURF, seed: v => v === undefined ? seed : seed = v, rnd, pick, lit, bare, litCut, flat, folkMat, folkDepth, dress, person, TOPS };
 };

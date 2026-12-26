@@ -254,6 +254,7 @@ function step(dt) {
   } else if (!S.parked) {
     const d = nearest(S.lost > 0 || Math.abs(S.off) > 4), rem = W3.stops[S.goal].s - S.s, ok = autosteer(dt), gap = W3.train.sAt - 7.3 - S.s, stop = W3.train.soon && gap > -.7 && gap < 14, want = Math.min(ok ? 10 + boost * 15 : 5, Math.sqrt(Math.max(0, 2 * 7 * rem)) + .25, Math.max(0, rem) * 3 + .15, stop ? Math.sqrt(Math.max(0, 14 * gap)) : 99);
     if (window.NOEL?.on && bubbleT <= 0) { const q = W3.stops[1].s; if (!S.snowed && S.s > q + 9 && S.s < W3.stops[4].s) { S.snowed = true; say('Snow, in Hanoi. Confidence 0.02.', 3.6); } else if (!S.santa && S.v > 4 && W3.traffic.some(b => b.d.label[0] === 's' && b.d.label[1] === 'a' && Math.hypot(b.x - S.x, b.z - S.z) < 11)) { S.santa = true; say('Santa took the motorbike. Smart.', 3.2); } }
+    if (window.TET?.on && bubbleT <= 0) { const q = W3.stops[1].s; if (!S.wished && S.s > q + 9 && S.s < W3.stops[4].s) { S.wished = true; say('Chúc mừng năm mới! Confidence 1.00.', 3.6); } else if (!S.tree && S.v > 4 && W3.traffic.some(b => b.d.label === TET.BIKE && Math.hypot(b.x - S.x, b.z - S.z) < 11)) { S.tree = true; say('That tree is driving a motorbike.', 3.2); } }
     if (W3.ev.rain > .3 && !S.rained) { S.rained = true; say('Rain. Good thing the computer is in a box.', 3.4); } if (stop && !S.waited) { S.waited = true; say('Train. After you.', 2.6); } if (!W3.train.soon) S.waited = false;
     boost *= Math.exp(-dt * 1.2); const dv = clamp(want - S.v, -16 * dt, 9 * dt); S.v += dv; S.th = clamp(dv / dt / 9, 0, 1) * .6 + .3 * Math.min(1, S.v / 10);
     if (S.lost > 5) { say("I'll just carry it.", 2.4); hop(S.goal); return; }
@@ -483,7 +484,7 @@ function overlay() {
     if (x1 < 0 || x0 > vw || y1 < 0 || y0 > vh) return; boxes.push({ label, kind, x0, y0, x1, y1 });
   };
   W3.det.forEach(d => push(d.label, d.box, d.kind));
-  const inT = S.s > W3.tunnel[0] + 1 && S.s < W3.tunnel[1] - 1; const cb = { min: { x: S.x - 1.9, y: (S.y || 0), z: S.z - 1.1 }, max: { x: S.x + 1.9, y: (S.y || 0) + 3.2, z: S.z + 1.1 } }; push(S.mode === 'hop' ? 'car (me), airborne' : inT ? HID : window.NOEL?.on ? 'reindeer, 0.51' : 'not a trash car, 0.99', cb, 1);
+  const inT = S.s > W3.tunnel[0] + 1 && S.s < W3.tunnel[1] - 1; const cb = { min: { x: S.x - 1.9, y: (S.y || 0), z: S.z - 1.1 }, max: { x: S.x + 1.9, y: (S.y || 0) + 3.2, z: S.z + 1.1 } }; push(S.mode === 'hop' ? 'car (me), airborne' : inT ? HID : window.NOEL?.on ? 'reindeer, 0.51' : window.TET?.on ? TET.me : 'not a trash car, 0.99', cb, 1);
   boxes.sort((a, b) => b.kind - a.kind || (b.x1 - b.x0) * (b.y1 - b.y0) - (a.x1 - a.x0) * (a.y1 - a.y0)); const used = [{ x0: 0, y0: 0, x1: vw, y1: top }]; if (panel) used.push({ x0: r.left - 4, y0: r.top - 4, x1: r.right + 4, y1: r.bottom + 4 }); { const q = els.drive.getBoundingClientRect(); used.push({ x0: q.left, y0: q.top, x1: q.right, y1: vh }, { x0: 0, y0: vh - 92, x1: vw, y1: vh }); }
   used.push(...boxes.filter(b => /car \(me|trash car/.test(b.label))); // nothing is written across the car
   const tiny = Math.min(vw, vh) < 560; c.font = `600 ${tiny ? 12 : 15}px "Be Vietnam Pro",sans-serif`; c.textBaseline = 'middle'; const lh = tiny ? 18 : 24, max = tiny ? 7 : 26; let n = 0; const tags = [];

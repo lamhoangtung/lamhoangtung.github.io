@@ -17,10 +17,14 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0c4a9e">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath d='M5 31V13a11 11 0 0 1 22 0v18z' fill='%23fff'/%3E%3Cpath d='M5 15v-2a11 11 0 0 1 22 0v2z' fill='%23d8262c'/%3E%3Cpath d='M12 19v9h9' fill='none' stroke='%23241433' stroke-width='3.4'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=f0dd3686">
+<link rel="stylesheet" href="style.css?v=58e584fc">
 <script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches)document.documentElement.classList.add('boot');
 // Christmas: 1 December to 6 January by the visitor's own calendar. ?noel=1 forces it on, ?noel=0 off
-{const d=new Date,f=/[?&]noel=([01])/.exec(location.search);if(f?f[1]==='1':d.getMonth()===11||!d.getMonth()&&d.getDate()<7)document.documentElement.classList.add('noel')}</script>
+// Tết: from a week before the first day of the lunar year to its first full moon. ?tet=1 forces it on, ?tet=0 off
+// The first days of the Vietnamese years 2027 to 2040, month and day. Now and then (2030) they are not the Chinese ones, which is why no browser calendar is asked
+{const d=new Date,q=k=>RegExp('[?&]'+k+'=([01])').exec(location.search)?.[1],days='0206 0126 0213 0202 0123 0211 0131 0219 0208 0128 0215 0204 0124 0212'.split(' '),day=(i,n)=>new Date(2027+i,days[i].slice(0,2)-1,+days[i].slice(2)+n),
+i=days.findIndex((_,i)=>d<day(i,15)),noel=q('noel')??(q('tet')==='1'?'0':d.getMonth()===11||!d.getMonth()&&d.getDate()<7?'1':'0'),tet=q('tet')??(noel!=='1'&&i>=0&&d>=day(i,-7)?'1':'0'),on=noel==='1'?'noel':tet==='1'?'tet':'';
+if(on)document.documentElement.classList.add(on);if(on==='tet'){window.TETYEAR=2027+(i<0?13:i);document.querySelector('meta[name=theme-color]').content='#b3161d'}}</script>
 </head>
 <body class="resume" data-at="start">
 <div id="boot"><p>Hoàng Tùng Lâm</p>
@@ -255,12 +259,13 @@
 <script src="three.min.js?v=170c6789"></script><script>BOOT.at(.24,0,.08)</script>
 <script src="doodles.js?v=437338ec"></script>
 <script src="noel.js?v=8944f40b"></script>
-<script src="kit.js?v=bf108aa1"></script>
+<script src="tet.js?v=da300824"></script>
+<script src="kit.js?v=3b8b81ea"></script>
 <script src="fx.js?v=863ea599"></script>
 <script src="traffic.js?v=10d601da"></script>
-<script src="world.js?v=0b9063ee"></script><script>BOOT.at(.32,0,.03)</script>
+<script src="world.js?v=9c2d7189"></script><script>BOOT.at(.32,0,.03)</script>
 <script src="play.js?v=ceb070c0"></script>
-<script src="sound.js?v=7d5e3c0c"></script>
-<script src="drive.js?v=18066754"></script>
+<script src="sound.js?v=3dcf886c"></script>
+<script src="drive.js?v=3cd1f269"></script>
 </body>
 </html>

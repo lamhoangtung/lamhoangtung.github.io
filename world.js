@@ -2,7 +2,7 @@
 // World axes: x runs along the road, z points toward the viewer, y is up. 1 unit is about a metre.
 // It builds a piece at a time: each `yield` hands back [how far along, what is being built], so the loading screen can keep moving
 function* buildWorld(THREE) {
-  const kit = window.KIT(THREE), { C, T, U, Builder, rnd, pick, lit, flat, folkMat, folkDepth, person: figure, TOPS, bare } = kit, NOEL = window.NOEL?.on ? window.NOEL : null; if (NOEL) { U.uSnow.value = 1; U.uFrost.value = NOEL.frost(THREE); } let hatN = 0;
+  const kit = window.KIT(THREE), { C, T, U, Builder, rnd, pick, lit, flat, folkMat, folkDepth, person: figure, TOPS, bare } = kit, NOEL = window.NOEL?.on ? window.NOEL : null, TET = window.TET?.on ? window.TET : null; if (NOEL) { U.uSnow.value = 1; U.uFrost.value = NOEL.frost(THREE); } let hatN = 0;
   const scene = new THREE.Scene(), FONT = '"Phudu","Paytone One",sans-serif';
 
   /* ---- signs and logos: one atlas texture ---- */
@@ -10,11 +10,14 @@ function* buildWorld(THREE) {
   const ctx = cvs.getContext('2d'), tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
   const LOGO = {}; let waiting = 0; const onLogos = []; for (const k in MARKS.logo) { const im = new Image(); waiting++; im.onload = im.onerror = () => { if (!--waiting) onLogos.forEach(f => f()); }; im.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(MARKS.logo[k]); LOGO[k] = im; }
   const mark = (c, id, x, y, w, h) => { const im = LOGO[id]; if (!im?.complete || !im.naturalWidth) return; const k = Math.min(w / im.naturalWidth, h / im.naturalHeight), W = im.naturalWidth * k, H = im.naturalHeight * k; c.drawImage(im, x + (w - W) / 2, y + (h - H) / 2, W, H); };
-  const signs = [], sp = [], suv = [], sn = []; let ax = 0, ay = 0, row = 0;
+  const signs = [], sp = [], suv = [], sn = [], same = new Map(); let ax = 0, ay = 0, row = 0;
   function sign(B, lines, bg, fg, x, y, z, w, h, ry = 0, draw, dens = 84) {
-    const ph = Math.min(300, Math.round(h * dens)), pw = Math.round(ph * w / h);
-    if (ax + pw > AW) { ax = 0; ay += row + 4; row = 0; }
-    const r = { x: ax, y: ay, w: pw, h: ph, lines: [].concat(lines), bg, fg, draw }; signs.push(r); ax += pw + 4; row = Math.max(row, ph);
+    let ph = Math.min(300, Math.round(h * dens)), pw = Math.round(ph * w / h);
+    const key = TET && (!draw || draw.key) && [draw?.key || lines, bg, fg, Math.round(w / h * 3)].join('|'); let r = key && same.get(key); // the sheet is full without this: at Tết, signs that say the same thing share one drawing
+    if (r) { pw = r.w; ph = r.h; } else {
+      if (ax + pw > AW) { ax = 0; ay += row + 4; row = 0; }
+      r = { x: ax, y: ay, w: pw, h: ph, lines: [].concat(lines), bg, fg, draw }; signs.push(r); if (key) same.set(key, r); ax += pw + 4; row = Math.max(row, ph);
+    }
     const m = B.m.clone().multiply(new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, ry, 0)), new THREE.Vector3(1, 1, 1))), nv = new THREE.Vector3(0, 0, 1).transformDirection(m);
     const q = [[-w / 2, 0], [w / 2, 0], [w / 2, h], [-w / 2, 0], [w / 2, h], [-w / 2, h]], v = new THREE.Vector3();
     for (const [a, b] of q) { v.set(a, b, 0).applyMatrix4(m); sp.push(v.x, v.y, v.z); sn.push(nv.x, nv.y, nv.z); suv.push((r.x + 1 + (a / w + .5) * (pw - 2)) / AW, 1 - (r.y + 1 + (1 - b / h) * (ph - 2)) / AH); }
@@ -112,7 +115,7 @@ function* buildWorld(THREE) {
   // kind: 0 ordinary, 1 of interest, 2 dashed outline
   const see = (label, x, y, z, w, h, d, kind = 0) => { const v = new THREE.Vector3(x, y, z).applyMatrix4(B.m); det.push({ label, box: box3(v.x, v.y, v.z, w, h, d), kind }); };
   const block = (x, z, r) => { const v = new THREE.Vector3(x, 0, z).applyMatrix4(B.m); solid.push({ x: v.x, z: v.z, r }); };
-  const man = o => { const k = F.stack; F.stack = B.stack; figure(F, { ry: -.45 + (rnd() - .5) * 1.1, ...o, ...(NOEL && !o.hat && hatN++ % 5 < 3 ? { hat: 'santa' } : null) }); F.stack = k; };
+  const man = o => { const k = F.stack; F.stack = B.stack; figure(F, { ry: -.45 + (rnd() - .5) * 1.1, ...o, ...(NOEL && !o.hat && hatN++ % 5 < 3 ? { hat: 'santa' } : null), ...TET?.dress(o, pick) }); F.stack = k; };
   const person = (x, z, c = C.pink, hat = true, y = 0, o = {}) => man({ x, y, z, top: c, hat: hat ? 'non' : null, long: rnd() < .4, ...o });
   // walk along the road at an offset, facing it
   const roadside = (x, o, fn) => { const p = at(x); B.at(p.cx - p.tz * o, 0, p.cz + p.tx * o, Math.atan2(-p.tz, p.tx), 1, fn); };
@@ -619,6 +622,7 @@ function* buildWorld(THREE) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(seg, 3)); scene.add(cables = new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: '#3a2950' }))); }
 
   if (NOEL) { yield [.735, 'Hanging the lights']; for (const _ of NOEL.build({ kit, B: () => B, chunk, light: fn => inB(shine, fn), at, cz, clear, solid, see, sign, SIDE, NEAR, FRONT, stops })) yield [.737]; }
+  if (TET) { yield [.735, 'Hanging the lanterns']; const dice = kit.seed(); for (const _ of TET.build({ kit, B: () => B, chunk, light: fn => inB(shine, fn), lamp: fn => inB(lamp, fn), lightPool, man, at, clear, solid, see, sign, SIDE, NEAR, FRONT, stops })) yield [.737]; kit.seed(dice); }
   yield [0.74, 'Loading it all on the graphics card'];
   /* ---- commit merged meshes ---- */
   const signMat = new THREE.MeshLambertMaterial({ map: tex, side: THREE.DoubleSide, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: .34, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -40 });
@@ -646,10 +650,10 @@ function* buildWorld(THREE) {
   const small = (fn, raw, still) => { const k = B, c = Builder.cull; Builder.cull = !!still; /* what never turns can do without its far side */ B = new Builder(); fn(B); const g = B.geo(raw); B = k; Builder.cull = c; return g; };
   const rider = (B, load) => { scooter(B, C.white); const h = pick(['hard', 'cap', 'hard']); figure(B, { x: -.18, y: .0, z: 0, ry: Math.PI / 2, sit: true, lean: .12, top: '#ffffff', legs: '#3f4a68', hat: h, hatC: '#ffffff', aL: [1.05, .12, .35], aR: [1.05, .12, .35], lL: [1.35, -1.25], lR: [1.35, -1.25], long: load === 1 }); if (load === 1) figure(B, { x: -.62, y: .06, z: 0, ry: Math.PI / 2, sit: true, top: '#f3a6c0', legs: '#57536a', hat: 'hard', hatC: '#ffd25e', aL: [.8, .1, .7], aR: [.8, .1, .7], lL: [1.3, -1.2], lR: [1.3, -1.2] }); if (load === 2) { B.box('#3f9f5a', -.82, .84, 0, .6, .62, .62); B.box('#ffffff', -.82, 1.1, 0, .62, .1, .64); } };
   const road = window.TRAFFIC({ on, total: path[N].s, LANE, rail: sAtX(RAIL) });
-  const NB = 18, KIND = 3, bikes = Array.from({ length: KIND }, (_, k) => { const m = new THREE.InstancedMesh(small(b => { rider(b, k); NOEL?.hat(b, T, -.085, 1.42, 0, 1); }), bare, NB / KIND); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }), tint = ['#ff7a6a', '#8fdccf', '#ffd76a', '#a9ccf5', '#f7b3ca', '#ffffff', '#bfe696'];
+  const NB = 18, KIND = 3, bikes = Array.from({ length: KIND }, (_, k) => { const m = new THREE.InstancedMesh(small(b => { rider(b, k); NOEL?.hat(b, T, -.085, 1.42, 0, 1); TET?.load(b, T, C, k); }), bare, NB / KIND); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; scene.add(m); return m; }), tint = ['#ff7a6a', '#8fdccf', '#ffd76a', '#a9ccf5', '#f7b3ca', '#ffffff', '#bfe696'];
   for (let i = 0; i < NB; i++) bikes[i % KIND].setColorAt(i / KIND | 0, new THREE.Color(tint[i % 7]));
   const busGeo = small(B => { for (const [c, y, h] of [['#d8262c', .35, .75], ['#ffce2e', 1.1, .25]]) B.box(c, 0, y, 0, 7, h, 2); B.box('#26304a', 0, 1.35, 0, 6.96, .85, 1.96); for (let i = 0; i <= 6; i++) B.box('#ffce2e', -3.4 + i * 1.13, 1.35, 0, .16, .85, 2.02); B.box('#ffce2e', 0, 2.2, 0, 7, .28, 2); B.box('#f4f6f9', .4, 2.48, 0, 2.4, .22, 1.2); B.box('#9fd3e8', 3.5, 1.25, 0, .06, .95, 1.8); B.box('#fff3c4', 3.52, .62, .7, .06, .2, .34); B.box('#fff3c4', 3.52, .62, -.7, .06, .2, .34); B.box('#ffb14e', 3.52, 2.24, 0, .04, .2, 1.3); for (const x of [-2.2, 2.1]) for (const z of [-.86, .86]) { B.cyl('#1d1a26', x, .42, z, .42, .3, 1.571); B.cyl('#cfd3e0', x, .42, z, .2, .33, 1.571); } }), taxiGeo = small(B => { B.box('#ffffff', 0, .3, 0, 3.4, .55, 1.5); B.ext('#26304a', [[-1.2, .84], [1, .84], [.55, 1.42], [-.8, 1.42]], 1.3, 0, 0, 0); B.box('#ffffff', -.12, 1.4, 0, 1.3, .08, 1.26); B.box('#12a650', 0, .5, 0, 3.42, .16, 1.52); B.box(C.sun, -.1, 1.48, 0, .4, .18, .7); for (const z of [-.5, .5]) { B.box('#fff3c4', 1.7, .58, z, .05, .16, .3); B.box('#d8262c', -1.7, .6, z, .05, .16, .3); } for (const x of [-1.05, 1.05]) for (const z of [-.68, .68]) { B.cyl('#1d1a26', x, .32, z, .32, .2, 1.571); B.cyl('#cfd3e0', x, .32, z, .16, .22, 1.571); } });
-  const cars = [[busGeo, 'bus', 5.5, 'bus 09, 0.99'], [taxiGeo, 'taxi', 6, 'taxi, meter running'], [taxiGeo, 'taxi', 5.8, 'taxi, 0.98'], ...(NOEL ? [[small(b => NOEL.santa(b, { T, C, figure, scooter })), 'box', 5.6, 'santa, 0.97. sleigh in the shop']] : [])].map(([g, kind, v, label]) => { const m = new THREE.Mesh(g, kind === 'box' ? bare : lit); m.castShadow = m.receiveShadow = true; scene.add(m); return { m, body: road.BODY[kind], v, label }; });
+  const cars = [[busGeo, 'bus', 5.5, 'bus 09, 0.99'], [taxiGeo, 'taxi', 6, 'taxi, meter running'], [taxiGeo, 'taxi', 5.8, 'taxi, 0.98'], ...(NOEL ? [[small(b => NOEL.santa(b, { T, C, figure, scooter })), 'box', 5.6, 'santa, 0.97. sleigh in the shop']] : []), ...(TET ? [[small(b => TET.porter(b, { T, C, figure, scooter })), 'box', 5.6, TET.BIKE]] : [])].map(([g, kind, v, label]) => { const m = new THREE.Mesh(g, kind === 'box' ? bare : lit); m.castShadow = m.receiveShadow = true; scene.add(m); return { m, body: road.BODY[kind], v, label }; });
   const total = path[N].s, traffic = [...Array.from({ length: NB }, (_, i) => ({ i, body: i % KIND === 2 ? road.BODY.box : road.BODY.bike, v: 5.4 + (i * 37 % 5) * .34, label: ['motorbike, 0.97', 'motorbike for two, 0.98', 'somebody’s lunch, 0.96'][i % 3] })), ...cars].sort((a, b) => (a.i ?? 99) * 7 % 19 - (b.i ?? 99) * 7 % 19).map((b, k, a) => ({ ...b, n: k, s: (k + .5) * total / a.length, u: b.v, side: b.i != null ? 1.36 + ((b.i * 53) % 7 - 3) * .07 : b.body.ax > 2 ? 1.5 : 1.4, o: {}, roll: 0, x: 0, z: 0, d: { label: b.label, box: new THREE.Box3(), kind: 0 } })); traffic.forEach(b => { b.lat = b.side; det.push(b.d); });
   // walkers on the pavement: legs and arms are separate so they can swing
   const NW = 26, tones = ['#ef8f86', '#2f9c9c', '#fff6ea', '#7fb7d8', '#f3b431', '#e23b2e', '#8d78c0', '#5aa550', '#f07fa6'], part = fn => { const m = new THREE.InstancedMesh(small(fn), bare, NW); m.castShadow = true; m.frustumCulled = false; scene.add(m); return m; };
@@ -670,6 +674,7 @@ function* buildWorld(THREE) {
   const wetAt = x => Math.max(0, Math.min(1, (x - 318) / 14)) * Math.max(0, Math.min(1, (387 - x) / 5));
   const poncho = new THREE.InstancedMesh(small(B => { B.as(0, () => { B.add(T.torso, '#ffffff', -.12, .98, 0, .92, .8, .74, Math.PI, 0, .1); B.add(T.torso, '#ffffff', .24, .84, 0, .7, .52, .8, Math.PI, 0, .7); B.add(T.nub, '#ffffff', -.14, 1.36, 0, .42, .2, .44); }); }), bare, NB); poncho.frustumCulled = false; poncho.castShadow = true; for (let i = 0; i < NB; i++) poncho.setColorAt(i, new THREE.Color(['#ffd21f', '#ff6fa3', '#4fc3e8', '#8ee06a', '#c79bff', '#ff8a3c'][i % 6])); scene.add(poncho);
   const snow = NOEL && !NOEL.still && NOEL.flakes(THREE, U); if (snow) scene.add(snow);
+  const petals = TET && !TET.still && TET.petals(THREE, U); if (petals) scene.add(petals, TET.fireworks(THREE, U));
   const drops = (() => { const n = 620, g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); const a = new Float32Array(n * 4); for (let i = 0; i < a.length; i++) a[i] = Math.random(); g.setAttribute('q', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: U.uT, c: { value: new THREE.Vector3() }, k: { value: 0 }, col: { value: new THREE.Color('#dfe6f5') } }, vertexShader: 'attribute vec4 q;uniform float uT,k;uniform vec3 c;varying float a;void main(){vec3 p=vec3(q.x*84.,0.,q.y*70.);p.xz=mod(p.xz-c.xz,vec2(84.,70.))-vec2(42.,35.)+c.xz;float v=21.+q.w*8.,h=30.;p.y=h-mod(q.z*h+uT*v,h);float L=1.1+q.w*.7;vec3 s=vec3(-.12,1.,.05)*L;vec3 w=p+s*position.y+vec3(.847,0.,.531)*position.x*.045;float t=smoothstep(318.,334.,p.x)*(1.-smoothstep(378.,385.,p.x));a=t*k*(.2+.42*q.w)*(1.-.75*position.y);gl_Position=t<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(w,1.);}', fragmentShader: 'uniform vec3 col;varying float a;void main(){gl_FragColor=vec4(col,a);}' })); m.frustumCulled = false; m.renderOrder = 3; scene.add(m); return m; })();
   // round the top of the tower: weather, red lights, two searchlights
@@ -808,7 +813,7 @@ function* buildWorld(THREE) {
     for (const [z, r] of [[.42, -.22], [-.46, -.1]]) { B.add(T.box, '#1a1822', -.86, 2.05, z, .07, .8, .07, 0, 0, -r); } // antennas
     // the tower: white plate and tube, camera bar, red printed collar
     B.box(WH, -.02, 1.84, 0, .78, .1, .82); B.cyl(WH, -.06, 1.94, 0, .27, .74); B.box('#cfd2dc', -.06, 2.08, .262, .12, .46, .03); for (const z of [-.3, .3]) for (const x of [-.3, .2]) B.cyl(GR, x, 1.94, z, .03, .04);
-    B.box('#17151f', .1, 2.72, 0, .22, .2, 1.24); B.box('#0d0c13', .215, 2.76, 0, .02, .12, 1.1); for (const z of [-.34, -.1, .3]) B.add(T.cyl, '#4a4760', .23, 2.82, z, .08, .02, .08, 0, 0, 1.571); B.box('#17151f', .06, 2.62, 0, .16, .12, .4); B.cyl(C.red, -.06, 2.68, 0, .3, .3); NOEL?.costume(B, T);
+    B.box('#17151f', .1, 2.72, 0, .22, .2, 1.24); B.box('#0d0c13', .215, 2.76, 0, .02, .12, 1.1); for (const z of [-.34, -.1, .3]) B.add(T.cyl, '#4a4760', .23, 2.82, z, .08, .02, .08, 0, 0, 1.571); B.box('#17151f', .06, 2.62, 0, .16, .12, .4); B.cyl(C.red, -.06, 2.68, 0, .3, .3); NOEL?.costume(B, T); TET?.costume(B, T);
   }), bare); bodyMesh.castShadow = true; body.add(bodyMesh);
   { const g = new THREE.BoxGeometry(1.06, .46, 1.24), m = new THREE.Mesh(g, new THREE.MeshLambertMaterial({ color: '#dff2f7', transparent: true, opacity: .26, depthWrite: false })); m.position.set(-1.36, 1.57, 0); body.add(m); const e = new THREE.LineSegments(new THREE.EdgesGeometry(g), new THREE.LineBasicMaterial({ color: '#ffffff' })); e.position.copy(m.position); body.add(e); }
   body.add(new THREE.Mesh(small(B => { for (let i = 0; i < 4; i++) B.cyl('#2dff83', -1.7, 1.8, -.54 + i * .13, .05, .07); B.ico('#ff3b30', -1.2, 1.5, -.3, .06, .06, .06); }, true), new THREE.MeshBasicMaterial({ vertexColors: true })));

@@ -29,12 +29,19 @@ Plain HTML, CSS and JavaScript with [three.js](https://threejs.org). There is no
 | `sound.js` | Music and street sounds, made in the browser |
 | `stars.js`, `figures.js` | The night sky |
 | `noel.js` | Christmas |
+| `tet.js` | Tết, the lunar new year |
 
 Pushing to `master` deploys it to GitHub Pages. If you change a file, change its `?v=` tag in `index.html` too (or in `play.js`, for the files loaded later). Otherwise browsers may keep the old one for a few hours.
 
 ## Christmas
 
 From 1 December to 6 January, by the visitor's calendar, it snows in Hanoi. The rest of the year `noel.js` does nothing. Add `?noel=1` to the address to see it any time, or `?noel=0` to turn it off.
+
+## Tết
+
+From a week before the first day of the lunar year to its first full moon, the road signs turn red and Hanoi gets ready for the new year. In 2027 that is 30 January to 20 February. Add `?tet=1` to the address to see it any time, or `?tet=0` to turn it off.
+
+The dates are a short list in `index.html` that runs to 2040, worked out for Vietnamese time. The truck dresses up as the animal of the year, but so far it only owns a goat costume. In other years it just carries the peach branch.
 
 ## Credits
 
